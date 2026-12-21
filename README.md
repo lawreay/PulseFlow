@@ -10,7 +10,7 @@ PulseFlow is a Windows-first desktop application for managing reusable message l
 - Export single-line messages to TXT; use CSV when messages contain embedded line breaks.
 - Configure scenarios that select messages from a chosen category.
 - Use sequential or seeded-random selection for repeatable test runs.
-- Configure one-time and repeating event-count milestones.
+- Configure one-time and repeating event-count milestones with message content, enabled state, and priority.
 - Run simulations against multiple independent local targets.
 - Verify target identity and pause safely on target/environment changes.
 - Keep a local activity log.
@@ -39,4 +39,4 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 - Development guide: CONTRIBUTING.md
 
 ## Current phase
-Phase 2 adds persisted scenario configuration, category binding, deterministic sequential/seeded-random message selection, and one-time/repeating milestones. The engine contains no UI or external posting behaviour.
+Phase 2 adds persisted scenario configuration, category binding, deterministic sequential/seeded-random message selection, and one-time/repeating milestones. Milestones carry message content, enabled state, and priority. The engine contains no UI or external posting behaviour.
