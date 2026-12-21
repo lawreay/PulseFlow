@@ -49,10 +49,12 @@ _MIGRATIONS = {
     ),
     3: (
         "ALTER TABLE milestones ADD COLUMN message TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE milestones ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 CHECK(enabled IN (0, 1))",
+        "ALTER TABLE milestones ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 "
+        "CHECK(enabled IN (0, 1))",
         "ALTER TABLE milestones ADD COLUMN priority INTEGER NOT NULL DEFAULT 0",
         "UPDATE milestones SET message = name WHERE message = ''",
-        "CREATE INDEX idx_milestones_priority ON milestones(scenario_id, enabled, priority DESC, trigger_at, id)",
+        "CREATE INDEX idx_milestones_priority ON milestones("
+        "scenario_id, enabled, priority DESC, trigger_at, id)",
     ),
 }
 
