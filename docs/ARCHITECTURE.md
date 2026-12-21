@@ -3,20 +3,21 @@
 ## Approach
 Use a small layered application with explicit interfaces. Keep UI, persistence, simulation rules, and target adapters separate. GUI widgets must not execute simulation logic or SQL directly.
 
-## Proposed package layout
+## Package layout
     src/pulseflow/
       app/                 Application composition and lifecycle
       ui/                  PySide6 windows, views, and view models
       domain/              Entities and business rules
       services/            Import, category, scenario, simulation services
-      persistence/         SQLite connection, schema, repositories
+      persistence/         SQLite connection, schema, migrations
+      repositories/        Data access
       adapters/simulator/  Built-in local chat simulator
       safety/              State machine and pause/stop policies
 
 ## Dependency direction
 - UI calls application services.
-- Services depend on domain contracts and repository interfaces.
-- Persistence implements repository interfaces.
+- Services depend on domain contracts and repositories.
+- Persistence implements repository operations.
 - Simulation services call a target adapter interface.
 - Safety policy is checked before every simulated event.
 - Domain code must not import PySide6 or platform-specific automation libraries.
@@ -32,20 +33,20 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
 
 ## Persistence
-SQLite is the V1 database. Use foreign keys, transactions, parameterized queries, and explicit migrations. Enforce uniqueness at the database layer using a normalized message key scoped to category. Never store platform passwords, cookies, or session tokens.
+SQLite is the V1 database. Connections enable foreign keys and a bounded busy timeout. Use parameterized queries, transactions, and explicit schema migrations. Enforce category-name uniqueness case-insensitively and message uniqueness per category using normalized comparison keys. Stored message content preserves original casing, punctuation, and emoji after outer whitespace is trimmed.
 
-Initial tables: categories, messages, scenarios, scenario_categories, milestones, targets, simulation_runs, simulation_events, schema_migrations.
+Phase 1 tables: categories, messages, schema_migrations. Later phases add scenario, milestone, target, run, and event tables through new migrations. Never store platform passwords, cookies, or session tokens.
 
 ## Import pipeline
-1. Parse candidate rows.
-2. Validate format and required fields.
-3. Normalize text using Unicode NFC and trim outer whitespace.
-4. Drop blank rows.
-5. Deduplicate within the incoming batch.
-6. Insert transactionally using a database uniqueness constraint.
-7. Return an ImportReport.
+1. Parse TXT lines or a CSV with one message/text column.
+2. Reject ambiguous multi-column CSV files without an explicit message/text header.
+3. Normalize message text using Unicode NFC and trim outer whitespace.
+4. Count blank and invalid rows; deduplicate against stored messages and earlier rows in the same import.
+5. Insert all valid rows in one transaction using the database uniqueness constraint.
+6. Roll back the entire import on unexpected database errors.
+7. Return an ImportReport with row counts and validation issues.
 
-Do not lowercase stored message content. Use a separate normalized comparison key for duplicate detection.
+Do not lowercase stored message content. Use a separate case-folded comparison key for duplicate detection. Import and export support UTF-8 text and CSV.
 
 ## Target adapter contract
 The V1 adapter is the built-in simulator. It exposes identify(), verify(expected_identity), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
