@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sqlite3
+
 import pytest
 
 from pulseflow.persistence.database import Database
@@ -126,3 +128,32 @@ def test_event_counter_is_monotonic_and_validated():
         counter.advance(0)
     with pytest.raises(ValueError):
         EventCounter(-1)
+
+
+def test_migration_three_backfills_existing_milestone_messages(tmp_path):
+    path = tmp_path / "legacy.db"
+    connection = sqlite3.connect(path)
+    connection.executescript(
+        """
+        CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY);
+        INSERT INTO schema_migrations(version) VALUES (1), (2);
+        CREATE TABLE scenarios (id INTEGER PRIMARY KEY);
+        INSERT INTO scenarios(id) VALUES (1);
+        CREATE TABLE milestones (
+            id INTEGER PRIMARY KEY,
+            scenario_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            trigger_at INTEGER NOT NULL,
+            repeat_every INTEGER
+        );
+        INSERT INTO milestones(scenario_id, name, trigger_at)
+        VALUES (1, 'Legacy milestone', 7);
+        """
+    )
+    connection.close()
+
+    database = Database(path)
+    milestones = ScenarioRepository(database).list_milestones(1)
+    assert milestones[0]["message"] == "Legacy milestone"
+    assert milestones[0]["enabled"] == 1
+    assert milestones[0]["priority"] == 0
