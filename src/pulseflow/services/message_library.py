@@ -119,6 +119,10 @@ class MessageLibraryService:
         values = [str(item["content"]) for item in messages]
         kind = file_type.lower().lstrip(".")
         if kind == "txt":
+            if any("\n" in value or "\r" in value for value in values):
+                raise ValueError(
+                    "TXT export cannot preserve messages containing line breaks; use CSV instead"
+                )
             return "".join(f"{value}\n" for value in values)
         if kind == "csv":
             output = io.StringIO(newline="")
