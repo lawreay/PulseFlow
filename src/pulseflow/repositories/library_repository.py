@@ -121,7 +121,5 @@ class LibraryRepository:
 
     @staticmethod
     def _require_category(db: sqlite3.Connection, category_id: int) -> None:
-        if db.execute(
-            "SELECT 1 FROM categories WHERE id = ?", (category_id,)
-        ).fetchone() is None:
+        if db.execute("SELECT 1 FROM categories WHERE id = ?", (category_id,)).fetchone() is None:
             raise KeyError("Category not found")
