@@ -77,10 +77,10 @@ def test_export_round_trip(library):
     _, repository, service, category_id = library
     repository.add_message(category_id, "Hello, world")
     csv_content = service.export_text(category_id, "csv")
-    _, second_repo, second_service, second_category = library
-    report = second_service.import_text(second_category, csv_content, "csv")
+    second_category = repository.create_category("Imported")
+    report = service.import_text(second_category, csv_content, "csv")
     assert report.added == 1
-    assert second_repo.list_messages(second_category)[0]["content"] == "Hello, world"
+    assert repository.list_messages(second_category)[0]["content"] == "Hello, world"
 
 
 def test_missing_category_raises_key_error(library):
@@ -97,3 +97,30 @@ def test_csv_rows_missing_the_message_column_are_reported_invalid(library):
     assert report.added == 1
     assert report.invalid_rows == 1
     assert report.issues[0].row_number == 3
+
+
+def test_category_rename_and_delete_cascade(library):
+    _, repository, _, category_id = library
+    repository.add_message(category_id, "Keep this until deletion")
+    repository.rename_category(category_id, "Announcements")
+    assert repository.list_categories()[0]["name"] == "Announcements"
+    repository.delete_category(category_id)
+    assert repository.list_categories() == []
+    with pytest.raises(KeyError):
+        repository.list_messages(category_id)
+
+
+def test_message_update_and_delete(library):
+    _, repository, _, category_id = library
+    message_id = repository.add_message(category_id, "Original")
+    repository.update_message(message_id, "Updated")
+    assert repository.list_messages(category_id)[0]["content"] == "Updated"
+    repository.delete_message(message_id)
+    assert repository.list_messages(category_id) == []
+
+
+def test_txt_export_preserves_multiple_lines(library):
+    _, repository, service, category_id = library
+    repository.add_message(category_id, "First")
+    repository.add_message(category_id, "Second")
+    assert service.export_text(category_id, "txt") == "First\nSecond\n"
