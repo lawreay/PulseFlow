@@ -87,3 +87,13 @@ def test_missing_category_raises_key_error(library):
     _, repository, service, _ = library
     with pytest.raises(KeyError):
         service.import_text(999, "message", "txt")
+
+
+def test_csv_rows_missing_the_message_column_are_reported_invalid(library):
+    _, _, service, category_id = library
+    report = service.import_text(
+        category_id, "other,message\nfirst,valid\nmissing-column\n", "csv"
+    )
+    assert report.added == 1
+    assert report.invalid_rows == 1
+    assert report.issues[0].row_number == 3
