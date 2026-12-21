@@ -84,6 +84,19 @@ def test_one_time_and_repeating_milestones(setup):
     assert engine.milestones_for_event(scenario_id, 14) == []
 
 
+def test_milestone_message_enabled_and_priority(setup):
+    _, scenarios, category_id = setup
+    scenario_id = scenarios.create_scenario("Priority", category_id)
+    scenarios.add_milestone(scenario_id, "Low", 3, message="Low priority message", priority=1)
+    scenarios.add_milestone(scenario_id, "Disabled", 3, message="Must not fire", enabled=False, priority=99)
+    scenarios.add_milestone(scenario_id, "High", 3, message="High priority message", priority=10)
+    engine = ScenarioEngine(scenarios, LibraryRepository(scenarios.database))
+    due = engine.milestones_for_event(scenario_id, 3)
+    assert [item["name"] for item in due] == ["High", "Low"]
+    assert [item["message"] for item in due] == ["High priority message", "Low priority message"]
+    assert all(item["enabled"] for item in due)
+
+
 def test_milestone_validation_and_cascade_delete(setup):
     _, scenarios, category_id = setup
     scenario_id = scenarios.create_scenario("Milestones", category_id)
@@ -93,6 +106,12 @@ def test_milestone_validation_and_cascade_delete(setup):
         scenarios.add_milestone(scenario_id, "Invalid", 0)
     with pytest.raises(ValueError):
         scenarios.add_milestone(scenario_id, "Invalid", 1, 0)
+    with pytest.raises(ValueError):
+        scenarios.add_milestone(scenario_id, "Invalid", 1, enabled=1)
+    with pytest.raises(ValueError):
+        scenarios.add_milestone(scenario_id, "Invalid", 1, priority=True)
+    with pytest.raises(ValueError):
+        scenarios.add_milestone(scenario_id, "Invalid", 1, message="  ")
     scenarios.add_milestone(scenario_id, "One-time", 2)
     scenarios.delete_scenario(scenario_id)
     assert scenarios.list_scenarios() == []
