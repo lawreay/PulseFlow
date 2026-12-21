@@ -53,6 +53,8 @@ class ScenarioEngine:
             raise ValueError("Event number must be a positive integer")
         due = []
         for milestone in self.scenarios.list_milestones(scenario_id):
+            if not bool(milestone["enabled"]):
+                continue
             trigger = int(milestone["trigger_at"])
             repeat = milestone["repeat_every"]
             if event_number < trigger:
