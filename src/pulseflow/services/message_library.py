@@ -101,7 +101,9 @@ class MessageLibraryService:
 
         result: list[tuple[int, str | None]] = []
         for index, row in enumerate(rows[start:], start + 1):
-            if len(row) <= column:
+            if not row or all(not cell.strip() for cell in row):
+                result.append((index, ""))
+            elif len(row) <= column:
                 result.append((index, None))
             else:
                 result.append((index, row[column]))
