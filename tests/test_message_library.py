@@ -124,3 +124,50 @@ def test_txt_export_preserves_multiple_lines(library):
     repository.add_message(category_id, "First")
     repository.add_message(category_id, "Second")
     assert service.export_text(category_id, "txt") == "First\nSecond\n"
+
+
+def test_in_memory_database_keeps_schema_between_transactions():
+    database = Database(":memory:")
+    repository = LibraryRepository(database)
+    category_id = repository.create_category("Temporary")
+    repository.add_message(category_id, "Survives connections")
+    assert repository.list_messages(category_id)[0]["content"] == "Survives connections"
+
+
+def test_csv_empty_records_are_counted_as_blanks(library):
+    _, repository, service, category_id = library
+    report = service.import_text(category_id, "message\\n\\nhello\\n", "csv")
+    assert report.added == 1
+    assert report.blank_rows == 1
+    assert report.invalid_rows == 0
+    assert repository.list_messages(category_id)[0]["content"] == "hello"
+
+
+def test_txt_export_rejects_multiline_messages_without_corrupting_them(library):
+    _, repository, service, category_id = library
+    repository.add_message(category_id, "First line\\nSecond line")
+    with pytest.raises(ValueError, match="use CSV instead"):
+        service.export_text(category_id, "txt")
+    csv_content = service.export_text(category_id, "csv")
+    assert "First line\\nSecond line" in csv_content
+
+
+def test_failed_migration_rolls_back_schema_changes(tmp_path, monkeypatch):
+    import pulseflow.persistence.database as database_module
+
+    monkeypatch.setattr(
+        database_module,
+        "_MIGRATIONS",
+        {1: ("CREATE TABLE partial_table (id INTEGER PRIMARY KEY)", "INVALID SQL")},
+    )
+    path = tmp_path / "broken.db"
+    with pytest.raises(sqlite3.OperationalError):
+        Database(path)
+    connection = sqlite3.connect(path)
+    try:
+        tables = connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).fetchall()
+        assert tables == []
+    finally:
+        connection.close()
