@@ -155,7 +155,7 @@ def test_failed_migration_rolls_back_schema_changes(tmp_path, monkeypatch):
     monkeypatch.setattr(
         database_module,
         "_MIGRATIONS",
-        {"1": ("CREATE TABLE partial_table (id INTEGER PRIMARY KEY)", "INVALID SQL")},
+        {1: ("CREATE TABLE partial_table (id INTEGER PRIMARY KEY)", "INVALID SQL")},
     )
     path = tmp_path / "broken.db"
     with pytest.raises(sqlite3.OperationalError):
