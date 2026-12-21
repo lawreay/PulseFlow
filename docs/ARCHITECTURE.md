@@ -27,7 +27,7 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - Message: normalized text entry belonging to a category.
 - ImportReport: immutable counts and row-level validation outcomes.
 - Scenario: named configuration bound to one message category and a selection policy.
-- Milestone: event-count trigger, either one-time or repeating at a fixed interval.
+- Milestone: named event-count rule with message content, enabled state, priority, and one-time or repeating behaviour.
 - EventCounter: monotonic in-memory count used by the engine; persisted run state belongs to a later phase.
 - Target: identity and state of a controlled simulator instance.
 - SimulationRun: a run bound to one target and scenario.
@@ -36,7 +36,7 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 ## Persistence
 SQLite is the V1 database. Connections enable foreign keys and a bounded busy timeout. Use parameterized queries, transactions, and explicit schema migrations. Enforce category-name uniqueness case-insensitively and message uniqueness per category using normalized comparison keys. Stored message content preserves original casing, punctuation, and emoji after outer whitespace is trimmed.
 
-Phase 1 tables: categories, messages, schema_migrations. Phase 2 adds scenarios and milestones through migration 2. Scenarios are uniquely named case-insensitively and reference one category; deleting a category cascades to its scenarios and milestones. A milestone with a null repeat interval fires only at its trigger event; a positive repeat interval fires at the trigger and each interval thereafter. Never store platform passwords, cookies, or session tokens.
+Phase 1 tables: categories, messages, schema_migrations. Phase 2 adds scenarios and milestones through migrations 2 and 3. Scenarios are uniquely named case-insensitively and reference one category; deleting a category cascades to its scenarios and milestones. Migration 3 adds milestone message content, enabled state, and integer priority while backfilling existing milestone messages from their names. Higher priority values are returned first. A milestone with a null repeat interval fires only at its trigger event; a positive repeat interval fires at the trigger and each interval thereafter. Disabled milestones are never returned as due. Never store platform passwords, cookies, or session tokens.
 
 ## Import pipeline
 1. Parse TXT lines or a CSV with one message/text column.
@@ -54,6 +54,8 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - Seeded-random selection derives a deterministic choice from the scenario seed and event number. It does not depend on prior calls or mutable random-generator state.
 - One-time milestones are due only at their configured event number.
 - Repeating milestones are due at the trigger event and each configured interval thereafter.
+- Due milestones are ordered by descending priority, then trigger event and creation order.
+- Disabled milestones are excluded from due results.
 - EventCounter advances only by positive integer increments.
 - The engine returns selections and due milestones; it does not emit messages or perform external side effects.
 
