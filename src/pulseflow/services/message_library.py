@@ -31,7 +31,7 @@ class MessageLibraryService:
     def import_text(self, category_id: int, text: str, file_type: str) -> ImportReport:
         kind = file_type.lower().lstrip(".")
         if kind == "txt":
-            candidates = [
+            candidates: list[tuple[int, str | None]] = [
                 (number, line) for number, line in enumerate(text.splitlines(), 1)
             ]
         elif kind == "csv":
@@ -45,7 +45,7 @@ class MessageLibraryService:
         with self.database.transaction() as db:
             self.repository._require_category(db, category_id)
             for row_number, raw in candidates:
-                if not isinstance(raw, str):
+                if raw is None:
                     invalid += 1
                     issues.append(
                         ImportIssue(row_number, "Message value must be text")
@@ -77,7 +77,7 @@ class MessageLibraryService:
         )
 
     @staticmethod
-    def _csv_candidates(text: str) -> list[tuple[int, str]]:
+    def _csv_candidates(text: str) -> list[tuple[int, str | None]]:
         reader = csv.reader(io.StringIO(text, newline=""), strict=True)
         rows = list(reader)
         if not rows:
@@ -99,10 +99,10 @@ class MessageLibraryService:
                 "Ambiguous CSV: add a 'message' or 'text' header column"
             )
 
-        result: list[tuple[int, str]] = []
+        result: list[tuple[int, str | None]] = []
         for index, row in enumerate(rows[start:], start + 1):
             if len(row) <= column:
-                result.append((index, ""))
+                result.append((index, None))
             else:
                 result.append((index, row[column]))
         return result
