@@ -37,19 +37,18 @@ def test_message_duplicate_key_preserves_original_content(library):
 def test_import_skips_existing_and_batch_duplicates_and_reports_blanks(library):
     _, repository, service, category_id = library
     repository.add_message(category_id, "Already here")
-    report = service.import_text(
-        category_id, "Already here\nNew line\nnew LINE\n  \n", "txt"
-    )
+    report = service.import_text(category_id, "Already here\nNew line\nnew LINE\n  \n", "txt")
     assert (report.rows_read, report.added, report.duplicates_skipped, report.blank_rows) == (
-        4, 1, 2, 1
+        4,
+        1,
+        2,
+        1,
     )
 
 
 def test_csv_header_column_and_quoted_commas(library):
     _, repository, service, category_id = library
-    report = service.import_text(
-        category_id, 'name,message\nignored,"Hello, world"\n', "csv"
-    )
+    report = service.import_text(category_id, 'name,message\nignored,"Hello, world"\n', "csv")
     assert report.added == 1
     assert repository.list_messages(category_id)[0]["content"] == "Hello, world"
 
@@ -91,9 +90,7 @@ def test_missing_category_raises_key_error(library):
 
 def test_csv_rows_missing_the_message_column_are_reported_invalid(library):
     _, _, service, category_id = library
-    report = service.import_text(
-        category_id, "other,message\nfirst,valid\nmissing-column\n", "csv"
-    )
+    report = service.import_text(category_id, "other,message\nfirst,valid\nmissing-column\n", "csv")
     assert report.added == 1
     assert report.invalid_rows == 1
     assert report.issues[0].row_number == 3
@@ -158,7 +155,7 @@ def test_failed_migration_rolls_back_schema_changes(tmp_path, monkeypatch):
     monkeypatch.setattr(
         database_module,
         "_MIGRATIONS",
-        {1: ("CREATE TABLE partial_table (id INTEGER PRIMARY KEY)", "INVALID SQL")},
+        {"1": ("CREATE TABLE partial_table (id INTEGER PRIMARY KEY)", "INVALID SQL")},
     )
     path = tmp_path / "broken.db"
     with pytest.raises(sqlite3.OperationalError):
