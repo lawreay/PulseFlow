@@ -137,8 +137,8 @@ class ScenarioRepository:
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT id, scenario_id, name, message, trigger_at, repeat_every, enabled, priority "
-                    "FROM milestones WHERE scenario_id = ? "
+                    "SELECT id, scenario_id, name, message, trigger_at, repeat_every, "
+                    "enabled, priority FROM milestones WHERE scenario_id = ? "
                     "ORDER BY priority DESC, trigger_at, id",
                     (scenario_id,),
                 ).fetchall()
