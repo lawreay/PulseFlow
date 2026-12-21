@@ -22,9 +22,7 @@ def normalize_message(value: str) -> tuple[str, str]:
 class MessageLibraryService:
     """Coordinates transactional imports and portable text exports."""
 
-    def __init__(
-        self, database: Database, repository: LibraryRepository | None = None
-    ) -> None:
+    def __init__(self, database: Database, repository: LibraryRepository | None = None) -> None:
         self.database = database
         self.repository = repository or LibraryRepository(database)
 
@@ -47,9 +45,7 @@ class MessageLibraryService:
             for row_number, raw in candidates:
                 if raw is None:
                     invalid += 1
-                    issues.append(
-                        ImportIssue(row_number, "Message value must be text")
-                    )
+                    issues.append(ImportIssue(row_number, "Message value must be text"))
                     continue
                 content, key = normalize_message(raw)
                 if not content:
@@ -57,24 +53,18 @@ class MessageLibraryService:
                     continue
                 try:
                     db.execute(
-                        "INSERT INTO messages(category_id, content, content_key) "
-                        "VALUES (?, ?, ?)",
+                        "INSERT INTO messages(category_id, content, content_key) VALUES (?, ?, ?)",
                         (category_id, content, key),
                     )
                     added += 1
                 except sqlite3.IntegrityError as exc:
-                    if (
-                        exc.sqlite_errorcode
-                        not in {
-                            sqlite3.SQLITE_CONSTRAINT_UNIQUE,
-                            sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY,
-                        }
-                    ):
+                    if exc.sqlite_errorcode not in {
+                        sqlite3.SQLITE_CONSTRAINT_UNIQUE,
+                        sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY,
+                    }:
                         raise
                     duplicates += 1
-        return ImportReport(
-            rows_read, added, duplicates, blanks, invalid, tuple(issues)
-        )
+        return ImportReport(rows_read, added, duplicates, blanks, invalid, tuple(issues))
 
     @staticmethod
     def _csv_candidates(text: str) -> list[tuple[int, str | None]]:
@@ -95,9 +85,7 @@ class MessageLibraryService:
             column = 0
             start = 0
         else:
-            raise ValueError(
-                "Ambiguous CSV: add a 'message' or 'text' header column"
-            )
+            raise ValueError("Ambiguous CSV: add a 'message' or 'text' header column")
 
         result: list[tuple[int, str | None]] = []
         for index, row in enumerate(rows[start:], start + 1):
