@@ -80,7 +80,8 @@ def test_one_time_and_repeating_milestones(setup):
     assert [m["name"] for m in engine.milestones_for_event(scenario_id, 5)] == ["Checkpoint"]
     assert engine.milestones_for_event(scenario_id, 8) == []
     assert [m["name"] for m in engine.milestones_for_event(scenario_id, 9)] == ["Checkpoint"]
-    assert engine.milestones_for_event(scenario_id, 13) == []
+    assert [m["name"] for m in engine.milestones_for_event(scenario_id, 13)] == ["Checkpoint"]
+    assert engine.milestones_for_event(scenario_id, 14) == []
 
 
 def test_milestone_validation_and_cascade_delete(setup):
