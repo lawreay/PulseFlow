@@ -41,8 +41,7 @@ class ScenarioRepository:
     def get_scenario(self, scenario_id: int) -> dict[str, object]:
         with self.database.transaction() as db:
             row = db.execute(
-                "SELECT id, name, category_id, selection_mode, seed "
-                "FROM scenarios WHERE id = ?",
+                "SELECT id, name, category_id, selection_mode, seed FROM scenarios WHERE id = ?",
                 (scenario_id,),
             ).fetchone()
             if row is None:
@@ -102,15 +101,11 @@ class ScenarioRepository:
         if isinstance(trigger_at, bool) or not isinstance(trigger_at, int) or trigger_at <= 0:
             raise ValueError("Milestone trigger must be a positive integer")
         if repeat_every is not None and (
-            isinstance(repeat_every, bool)
-            or not isinstance(repeat_every, int)
-            or repeat_every <= 0
+            isinstance(repeat_every, bool) or not isinstance(repeat_every, int) or repeat_every <= 0
         ):
             raise ValueError("Repeat interval must be a positive integer")
         with self.database.transaction() as db:
-            scenario = db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone()
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
             if scenario is None:
                 raise KeyError("Scenario not found")
             cursor = db.execute(
@@ -122,9 +117,7 @@ class ScenarioRepository:
 
     def list_milestones(self, scenario_id: int) -> list[dict[str, object]]:
         with self.database.transaction() as db:
-            scenario = db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone()
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
             if scenario is None:
                 raise KeyError("Scenario not found")
             return [
