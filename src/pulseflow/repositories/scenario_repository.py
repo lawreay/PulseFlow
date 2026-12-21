@@ -93,25 +93,39 @@ class ScenarioRepository:
                 raise KeyError("Scenario not found")
 
     def add_milestone(
-        self, scenario_id: int, name: str, trigger_at: int, repeat_every: int | None = None
+        self,
+        scenario_id: int,
+        name: str,
+        trigger_at: int,
+        repeat_every: int | None = None,
+        message: str | None = None,
+        enabled: bool = True,
+        priority: int = 0,
     ) -> int:
         clean = unicodedata.normalize("NFC", name.strip())
+        content = unicodedata.normalize("NFC", (message if message is not None else name).strip())
         if not clean:
             raise ValueError("Milestone name cannot be empty")
+        if not content:
+            raise ValueError("Milestone message cannot be empty")
         if isinstance(trigger_at, bool) or not isinstance(trigger_at, int) or trigger_at <= 0:
             raise ValueError("Milestone trigger must be a positive integer")
         if repeat_every is not None and (
             isinstance(repeat_every, bool) or not isinstance(repeat_every, int) or repeat_every <= 0
         ):
             raise ValueError("Repeat interval must be a positive integer")
+        if not isinstance(enabled, bool):
+            raise ValueError("Milestone enabled state must be a boolean")
+        if isinstance(priority, bool) or not isinstance(priority, int):
+            raise ValueError("Milestone priority must be an integer")
         with self.database.transaction() as db:
             scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
             if scenario is None:
                 raise KeyError("Scenario not found")
             cursor = db.execute(
-                "INSERT INTO milestones(scenario_id, name, trigger_at, repeat_every) "
-                "VALUES (?, ?, ?, ?)",
-                (scenario_id, clean, trigger_at, repeat_every),
+                "INSERT INTO milestones(scenario_id, name, message, trigger_at, repeat_every, "
+                "enabled, priority) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (scenario_id, clean, content, trigger_at, repeat_every, int(enabled), priority),
             )
             return int(cursor.lastrowid)
 
@@ -123,8 +137,9 @@ class ScenarioRepository:
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT id, scenario_id, name, trigger_at, repeat_every "
-                    "FROM milestones WHERE scenario_id = ? ORDER BY trigger_at, id",
+                    "SELECT id, scenario_id, name, message, trigger_at, repeat_every, enabled, priority "
+                    "FROM milestones WHERE scenario_id = ? "
+                    "ORDER BY priority DESC, trigger_at, id",
                     (scenario_id,),
                 ).fetchall()
             ]
