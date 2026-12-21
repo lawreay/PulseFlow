@@ -90,7 +90,9 @@ def test_milestone_message_enabled_and_priority(setup):
     _, scenarios, category_id = setup
     scenario_id = scenarios.create_scenario("Priority", category_id)
     scenarios.add_milestone(scenario_id, "Low", 3, message="Low priority message", priority=1)
-    scenarios.add_milestone(scenario_id, "Disabled", 3, message="Must not fire", enabled=False, priority=99)
+    scenarios.add_milestone(
+        scenario_id, "Disabled", 3, message="Must not fire", enabled=False, priority=99
+    )
     scenarios.add_milestone(scenario_id, "High", 3, message="High priority message", priority=10)
     engine = ScenarioEngine(scenarios, LibraryRepository(scenarios.database))
     due = engine.milestones_for_event(scenario_id, 3)
