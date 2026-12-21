@@ -4,8 +4,8 @@
 - [x] Confirm purpose and product boundaries
 - [x] Define V1 requirements and acceptance criteria
 - [x] Define architecture and safety invariants
-- [ ] Add runnable Python package and quality tooling
-- [ ] Add CI workflow
+- [x] Add runnable Python package and quality tooling
+- [x] Add CI workflow
 
 ## Phase 1 — Message library
 - [ ] SQLite schema and migrations
