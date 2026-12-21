@@ -136,7 +136,7 @@ def test_in_memory_database_keeps_schema_between_transactions():
 
 def test_csv_empty_records_are_counted_as_blanks(library):
     _, repository, service, category_id = library
-    report = service.import_text(category_id, "message\\n\\nhello\\n", "csv")
+    report = service.import_text(category_id, "message\n\nhello\n", "csv")
     assert report.added == 1
     assert report.blank_rows == 1
     assert report.invalid_rows == 0
@@ -145,11 +145,11 @@ def test_csv_empty_records_are_counted_as_blanks(library):
 
 def test_txt_export_rejects_multiline_messages_without_corrupting_them(library):
     _, repository, service, category_id = library
-    repository.add_message(category_id, "First line\\nSecond line")
+    repository.add_message(category_id, "First line\nSecond line")
     with pytest.raises(ValueError, match="use CSV instead"):
         service.export_text(category_id, "txt")
     csv_content = service.export_text(category_id, "csv")
-    assert "First line\\nSecond line" in csv_content
+    assert "First line\nSecond line" in csv_content
 
 
 def test_failed_migration_rolls_back_schema_changes(tmp_path, monkeypatch):
