@@ -31,7 +31,9 @@ class MessageLibraryService:
     def import_text(self, category_id: int, text: str, file_type: str) -> ImportReport:
         kind = file_type.lower().lstrip(".")
         if kind == "txt":
-            candidates = [(number, line) for number, line in enumerate(text.splitlines(), 1)]
+            candidates = [
+                (number, line) for number, line in enumerate(text.splitlines(), 1)
+            ]
         elif kind == "csv":
             candidates = self._csv_candidates(text)
         else:
@@ -45,7 +47,9 @@ class MessageLibraryService:
             for row_number, raw in candidates:
                 if not isinstance(raw, str):
                     invalid += 1
-                    issues.append(ImportIssue(row_number, "Message value must be text"))
+                    issues.append(
+                        ImportIssue(row_number, "Message value must be text")
+                    )
                     continue
                 content, key = normalize_message(raw)
                 if not content:
@@ -58,9 +62,19 @@ class MessageLibraryService:
                         (category_id, content, key),
                     )
                     added += 1
-                except sqlite3.IntegrityError:
+                except sqlite3.IntegrityError as exc:
+                    if (
+                        exc.sqlite_errorcode
+                        not in {
+                            sqlite3.SQLITE_CONSTRAINT_UNIQUE,
+                            sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY,
+                        }
+                    ):
+                        raise
                     duplicates += 1
-        return ImportReport(rows_read, added, duplicates, blanks, invalid, tuple(issues))
+        return ImportReport(
+            rows_read, added, duplicates, blanks, invalid, tuple(issues)
+        )
 
     @staticmethod
     def _csv_candidates(text: str) -> list[tuple[int, str]]:
@@ -81,7 +95,9 @@ class MessageLibraryService:
             column = 0
             start = 0
         else:
-            raise ValueError("Ambiguous CSV: add a 'message' or 'text' header column")
+            raise ValueError(
+                "Ambiguous CSV: add a 'message' or 'text' header column"
+            )
 
         result: list[tuple[int, str]] = []
         for index, row in enumerate(rows[start:], start + 1):
