@@ -8,13 +8,13 @@
 - [x] Add CI workflow
 
 ## Phase 1 — Message library
-- [ ] SQLite schema and migrations
-- [ ] Category CRUD
-- [ ] Message CRUD
-- [ ] TXT and CSV import
-- [ ] Duplicate detection and import report
-- [ ] Export category messages
-- [ ] Transaction rollback and Unicode tests
+- [x] SQLite schema and migrations
+- [x] Category CRUD
+- [x] Message CRUD
+- [x] TXT and CSV import
+- [x] Duplicate detection and import report
+- [x] Export category messages
+- [x] Transaction rollback and Unicode tests
 
 ## Phase 2 — Scenario and milestone engine
 - [ ] Scenario CRUD
