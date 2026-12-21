@@ -108,7 +108,10 @@ class ScenarioRepository:
         ):
             raise ValueError("Repeat interval must be a positive integer")
         with self.database.transaction() as db:
-            if db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone() is None:
+            scenario = db.execute(
+                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
+            ).fetchone()
+            if scenario is None:
                 raise KeyError("Scenario not found")
             cursor = db.execute(
                 "INSERT INTO milestones(scenario_id, name, trigger_at, repeat_every) "
@@ -119,7 +122,10 @@ class ScenarioRepository:
 
     def list_milestones(self, scenario_id: int) -> list[dict[str, object]]:
         with self.database.transaction() as db:
-            if db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone() is None:
+            scenario = db.execute(
+                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
+            ).fetchone()
+            if scenario is None:
                 raise KeyError("Scenario not found")
             return [
                 dict(row)
