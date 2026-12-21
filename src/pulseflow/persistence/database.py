@@ -1,0 +1,81 @@
+"""SQLite connection management and versioned schema migrations."""
+
+from __future__ import annotations
+
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from uuid import uuid4
+
+_SCHEMA_VERSION = 1
+_MIGRATIONS = {
+    1: (
+        """CREATE TABLE categories (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            name_key TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE messages (
+            id INTEGER PRIMARY KEY,
+            category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+            content TEXT NOT NULL,
+            content_key TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(category_id, content_key)
+        )""",
+        "CREATE INDEX idx_messages_category ON messages(category_id, id)",
+    ),
+}
+
+
+class Database:
+    """Owns SQLite connections and applies migrations on initialization."""
+
+    def __init__(self, path: str | Path) -> None:
+        self.path = str(path)
+        self._memory_uri: str | None = None
+        self._memory_anchor: sqlite3.Connection | None = None
+        if self.path == ":memory:":
+            self._memory_uri = f"file:pulseflow-{uuid4().hex}?mode=memory&cache=shared"
+            self._memory_anchor = sqlite3.connect(self._memory_uri, uri=True, timeout=10.0)
+        else:
+            Path(self.path).parent.mkdir(parents=True, exist_ok=True)
+        self.initialize()
+
+    def connect(self) -> sqlite3.Connection:
+        if self._memory_uri is not None:
+            connection = sqlite3.connect(self._memory_uri, uri=True, timeout=10.0)
+        else:
+            connection = sqlite3.connect(self.path, timeout=10.0)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute("PRAGMA busy_timeout = 10000")
+        return connection
+
+    @contextmanager
+    def transaction(self) -> Iterator[sqlite3.Connection]:
+        connection = self.connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
+    def initialize(self) -> None:
+        with self.transaction() as connection:
+            connection.execute("BEGIN")
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations "
+                "(version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+            )
+            current = connection.execute(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
+            ).fetchone()[0]
+            if current > _SCHEMA_VERSION:
+                raise RuntimeError("Database schema is newer than this PulseFlow version")
+            for version in range(current + 1, _SCHEMA_VERSION + 1):
+                for statement in _MIGRATIONS[version]:
+                    connection.execute(statement)
+                connection.execute("INSERT INTO schema_migrations(version) VALUES (?)", (version,))
