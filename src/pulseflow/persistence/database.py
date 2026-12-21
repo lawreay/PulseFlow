@@ -78,6 +78,4 @@ class Database:
             for version in range(current + 1, _SCHEMA_VERSION + 1):
                 for statement in _MIGRATIONS[version]:
                     connection.execute(statement)
-                connection.execute(
-                    "INSERT INTO schema_migrations(version) VALUES (?)", (version,)
-                )
+                connection.execute("INSERT INTO schema_migrations(version) VALUES (?)", (version,))
