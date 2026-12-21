@@ -6,7 +6,8 @@ PulseFlow is a Windows-first desktop application for managing reusable message l
 
 ## Version 1 scope
 - Manage message categories and entries.
-- Import TXT/CSV lines, normalize them, and skip duplicates.
+- Import TXT/CSV messages, normalize them, and skip duplicates.
+- Export single-line messages to TXT; use CSV when messages contain embedded line breaks.
 - Configure milestone messages for simulated event-count triggers.
 - Run simulations against multiple independent local targets.
 - Verify target identity and pause safely on target/environment changes.
