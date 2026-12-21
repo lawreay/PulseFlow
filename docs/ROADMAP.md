@@ -21,8 +21,10 @@
 - [x] Category selection
 - [x] Seeded message selection
 - [x] One-time and repeating milestones
+- [x] Milestone message content and enabled state
+- [x] Milestone priority ordering
 - [x] Deterministic event counter
-- [x] Scenario tests
+- [x] Scenario and migration tests
 
 ## Phase 3 — Local simulator and multi-target manager
 - [ ] Built-in chat simulator
