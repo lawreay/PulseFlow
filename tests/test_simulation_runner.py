@@ -268,13 +268,21 @@ def test_runner_emergency_stop_blocks_further_events(setup):
     coordinator = SafetyCoordinator()
     runner = SimulationRunner(engine, target, scenario_id, coordinator=coordinator)
     runner.start()
+    target_id = target.identify().target_id
+    original_stop = target.stop
 
-    coordinator.emergency_stop()
+    def fail_stop() -> None:
+        raise RuntimeError("simulated adapter stop failure")
+
+    target.stop = fail_stop
+    assert coordinator.emergency_stop() == (target_id,)
 
     assert coordinator.emergency_stopped is True
-    assert target.current_state() is SimulatorStatus.STOPPED
+    assert target.current_state() is SimulatorStatus.RUNNING
     assert runner.safety.state is SafetyState.STOPPED
     assert runner.emit_next() == ()
+
+    target.stop = original_stop
     runner.stop()
     coordinator.reset_emergency_stop()
     assert coordinator.emergency_stopped is False
