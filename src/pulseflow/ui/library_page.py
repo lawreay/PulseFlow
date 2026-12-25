@@ -464,4 +464,3 @@ class LibraryPage(QWidget):
     def _export_status(self, path: Path) -> None:
         self.export_file(path)
         self.status_label.setText(f"Exported to {path}")
-
