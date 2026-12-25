@@ -30,16 +30,17 @@
 - [x] Merge Phase 2
 
 ## Phase 3 — Local simulator and multi-target manager
-- [ ] Built-in chat simulator
+- [x] Built-in chat simulator
   - [x] Immutable simulated chat-event model and adapter contract
   - [x] In-memory local simulator with explicit start/stop lifecycle
   - [x] Connect scenario selection and milestones to simulator events
-- [ ] Independent target instances
-- [ ] Target identity and environment fingerprint
+- [x] Independent target instances
+  - [x] Create, locate, list, verify, and safely remove independent local targets
+- [x] Target identity and environment fingerprint
   - [x] Unique opaque simulator identity and fail-closed identity verification
   - [x] Re-verify the captured target identity before every emitted event
 - [ ] Per-target event history
-- [ ] Multi-target integration tests
+- [x] Multi-target isolation and lifecycle integration tests
 
 ## Phase 4 — Safety and desktop experience
 - [ ] Safety state machine

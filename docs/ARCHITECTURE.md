@@ -33,6 +33,7 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - ChatEvent: immutable, timestamped, target-bound event that is always marked simulated. `event_number` is the simulated tick; `event_index` orders multiple chat events emitted on that tick.
 - TargetAdapter: domain protocol for identifying, verifying, starting, emitting to, reading state from, and stopping one target.
 - SimulationRunner: connects one scenario engine to one captured target identity; it emits due milestones by priority followed by the scenario-selected message.
+- TargetManager: owns independent local simulator adapters, captures their identities, and exposes read-only target snapshots.
 - SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
 
 ## Persistence
@@ -77,7 +78,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - The adapter is deliberately in-memory in this slice. Durable per-target history and multi-target orchestration are separate Phase 3 work.
 
 ## Target adapter contract
-The V1 adapter is the built-in simulator. It exposes identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
+The V1 adapter is the built-in simulator. It exposes an immutable events snapshot plus identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
 
 ## Safety invariants
 - No event is emitted unless target verification succeeds immediately beforehand.

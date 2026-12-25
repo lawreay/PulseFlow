@@ -11,6 +11,11 @@ from pulseflow.domain.simulation import ChatEvent, SimulatorStatus, TargetIdenti
 class TargetAdapter(Protocol):
     """Contract required by orchestration code to control one isolated target."""
 
+    @property
+    def events(self) -> tuple[ChatEvent, ...]:
+        """Return an immutable snapshot of this target's local event history."""
+        ...
+
     def identify(self) -> TargetIdentity:
         """Return the adapter's immutable target identity."""
         ...
