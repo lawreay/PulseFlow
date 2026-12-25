@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSizePolicy,
     QSpinBox,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -28,6 +29,7 @@ from pulseflow.app.container import ApplicationServices
 from pulseflow.domain.simulation import ManagedTarget, SafetyReason, SafetyState, SimulatorStatus
 from pulseflow.services.scenario_engine import ScenarioEngine
 from pulseflow.services.simulation_runner import SimulationRunner
+from pulseflow.ui.library_page import LibraryPage
 from pulseflow.ui.simulation_worker import SimulationWorker
 
 
@@ -291,16 +293,16 @@ class MainWindow(QMainWindow):
         self.remove_target_button.clicked.connect(self.remove_selected_target)
         sidebar_layout.addWidget(self.remove_target_button)
 
-        workspace = QWidget()
-        workspace_layout = QVBoxLayout(workspace)
-        workspace_layout.setContentsMargins(32, 24, 32, 24)
-        workspace_layout.setSpacing(14)
+        main_area = QWidget()
+        main_area_layout = QVBoxLayout(main_area)
+        main_area_layout.setContentsMargins(28, 22, 28, 24)
+        main_area_layout.setSpacing(14)
 
         header = QHBoxLayout()
         heading_group = QVBoxLayout()
-        title = QLabel("Simulation workspace")
+        title = QLabel("PulseFlow")
         title.setObjectName("page-title")
-        description = QLabel("Configure and run isolated local simulation targets.")
+        description = QLabel("Local simulation and reusable message management.")
         description.setObjectName("muted")
         heading_group.addWidget(title)
         heading_group.addWidget(description)
@@ -318,7 +320,14 @@ class MainWindow(QMainWindow):
         self.reset_emergency_button.setObjectName("quiet-button")
         self.reset_emergency_button.clicked.connect(self.reset_emergency_stop)
         header.addWidget(self.reset_emergency_button)
-        workspace_layout.addLayout(header)
+        main_area_layout.addLayout(header)
+
+        self.workspace_tabs = QTabWidget()
+        self.workspace_tabs.setAccessibleName("PulseFlow workspace sections")
+        simulation_page = QWidget()
+        workspace_layout = QVBoxLayout(simulation_page)
+        workspace_layout.setContentsMargins(0, 4, 0, 0)
+        workspace_layout.setSpacing(12)
 
         details_panel = QFrame()
         details_panel.setObjectName("panel")
@@ -460,8 +469,14 @@ class MainWindow(QMainWindow):
         history_layout.addWidget(self.event_list)
         workspace_layout.addWidget(history_panel, 1)
 
+        self.library_page = LibraryPage(self.services)
+        self.library_page.library_changed.connect(self._on_library_changed)
+        self.workspace_tabs.addTab(simulation_page, "Simulation")
+        self.workspace_tabs.addTab(self.library_page, "Message library")
+        main_area_layout.addWidget(self.workspace_tabs, 1)
+
         root_layout.addWidget(sidebar)
-        root_layout.addWidget(workspace, 1)
+        root_layout.addWidget(main_area, 1)
         self.setCentralWidget(root)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
 
@@ -476,6 +491,10 @@ class MainWindow(QMainWindow):
                 self.add_target(name)
             except (TypeError, ValueError, RuntimeError) as exc:
                 QMessageBox.warning(self, "Could not add target", str(exc))
+
+    def _on_library_changed(self) -> None:
+        self._refresh_scenarios()
+        self._refresh_controls()
 
     def _refresh_scenarios(self) -> None:
         previous_id = self.selected_scenario_id
