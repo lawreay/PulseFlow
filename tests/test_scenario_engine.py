@@ -236,9 +236,7 @@ def test_milestone_edit_resets_one_time_claim_and_updates_configuration(setup):
         message="Initial message",
         priority=1,
     )
-    assert [item["name"] for item in scenarios.milestones_for_event(scenario_id, 3)] == [
-        "Initial"
-    ]
+    assert [item["name"] for item in scenarios.milestones_for_event(scenario_id, 3)] == ["Initial"]
     assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1
 
     scenarios.update_milestone(
