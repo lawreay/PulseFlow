@@ -204,9 +204,7 @@ class MainWindow(QMainWindow):
         environment_label.setObjectName("field-label")
         self.environment_value = QLabel("—")
         self.environment_value.setObjectName("value")
-        self.environment_value.setTextInteractionFlags(
-            Qt.TextInteractionFlag.TextSelectableByMouse
-        )
+        self.environment_value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         environment_row.addWidget(environment_label)
         environment_row.addStretch(1)
         environment_row.addWidget(self.environment_value)
@@ -299,9 +297,7 @@ class MainWindow(QMainWindow):
         )
         self.identity_value.setText(snapshot.identity.target_id)
         self.environment_value.setText(snapshot.identity.environment_fingerprint)
-        self.verification_value.setText(
-            "Verified" if snapshot.identity_verified else "Mismatch"
-        )
+        self.verification_value.setText("Verified" if snapshot.identity_verified else "Mismatch")
         self.remove_target_button.setEnabled(snapshot.status.value != "running")
 
     @staticmethod
