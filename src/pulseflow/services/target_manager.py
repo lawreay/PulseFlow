@@ -85,7 +85,7 @@ class TargetManager:
             identity=entry.identity,
             display_name=entry.display_name,
             status=status,
-            event_count=len(getattr(entry.adapter, "events", ())),
+            event_count=len(entry.adapter.events),
             identity_verified=self._identity_matches(entry),
         )
         del self._targets[target_id]
