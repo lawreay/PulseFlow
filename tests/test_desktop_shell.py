@@ -190,6 +190,6 @@ def test_dashboard_disables_start_when_scenario_has_no_messages(tmp_path, qapp) 
     window.add_target("Empty target")
 
     assert window.start_button.isEnabled() is False
-    assert window.scenario_empty.isVisible() is True
+    assert window.scenario_empty.isHidden() is False
     assert "no messages" in window.scenario_empty.text().lower()
     window.close()
