@@ -61,8 +61,10 @@ class SimulationRunner:
         if self.safety.is_closed or self.safety.state is not SafetyState.STOPPED:
             raise ValueError("Runner requires a new, unprepared safety state machine")
         self.coordinator = coordinator
+        self._registered = False
         if self.coordinator is not None:
             self.coordinator.register_target(self.target, self.safety)
+            self._registered = True
         self._started = False
         self._failed = False
         self._pending_events: tuple[_PendingEvent, ...] | None = None
@@ -82,7 +84,8 @@ class SimulationRunner:
         if not self.safety.prepare(**self._safety_checks(require_running=False)):
             reason = self.safety.reason
             self._abort_start()
-            raise RuntimeError(f"Safety startup checks failed: {reason.value if reason else 'unknown'}")
+            detail = reason.value if reason else "unknown"
+            raise RuntimeError(f"Safety startup checks failed: {detail}")
         try:
             self.target.start()
             checks = self._safety_checks(require_running=True)
@@ -158,9 +161,10 @@ class SimulationRunner:
         finally:
             self.safety.stop()
             self._started = False
-            if self.coordinator is not None:
+            if self.coordinator is not None and self._registered:
                 if self.target.current_state() is SimulatorStatus.STOPPED:
                     self.coordinator.unregister_target(self._expected_identity.target_id)
+                    self._registered = False
 
     def _prepare_pending_tick(self) -> None:
         event_number = self.counter.value + 1
@@ -258,5 +262,6 @@ class SimulationRunner:
             try:
                 if self.target.current_state() is SimulatorStatus.STOPPED:
                     self.coordinator.unregister_target(self._expected_identity.target_id)
+                    self._registered = False
             except Exception:
                 pass
