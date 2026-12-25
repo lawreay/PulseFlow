@@ -103,9 +103,8 @@ class TargetManager:
     @staticmethod
     def _identity_matches(entry: _TargetEntry) -> bool:
         try:
-            return (
-                entry.adapter.identify() == entry.identity
-                and entry.adapter.verify(entry.identity)
+            return entry.adapter.identify() == entry.identity and entry.adapter.verify(
+                entry.identity
             )
         except Exception:
             return False
