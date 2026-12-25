@@ -53,9 +53,7 @@ class ScenarioEngine:
             index = rng.randrange(len(messages))
         return messages[index]
 
-    def milestones_for_event(
-        self, scenario_id: int, event_number: int
-    ) -> list[dict[str, object]]:
+    def milestones_for_event(self, scenario_id: int, event_number: int) -> list[dict[str, object]]:
         if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
             raise ValueError("Event number must be a positive integer")
         return self.scenarios.milestones_for_event(scenario_id, event_number)
