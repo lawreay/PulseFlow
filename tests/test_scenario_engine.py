@@ -225,7 +225,6 @@ def test_migrations_four_and_five_backfill_categories_and_add_event_history(tmp_
         assert table["name"] == "simulation_events"
 
 
-
 def test_milestone_edit_resets_one_time_claim_and_updates_configuration(setup):
     _, scenarios, category_id = setup
     scenario_id = scenarios.create_scenario("Editable milestone", category_id)
