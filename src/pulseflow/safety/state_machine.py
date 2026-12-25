@@ -112,8 +112,10 @@ class SafetyStateMachine:
                 environment_matches,
                 adapter_healthy,
             )
-            if reason is None and self._max_events is not None and (
-                self._event_count >= self._max_events
+            if (
+                reason is None
+                and self._max_events is not None
+                and (self._event_count >= self._max_events)
             ):
                 reason = SafetyReason.EVENT_LIMIT_REACHED
             if reason is not None:

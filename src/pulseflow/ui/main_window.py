@@ -504,8 +504,7 @@ class MainWindow(QMainWindow):
             (snapshot.status.value, ""),
         )
         status_text = (
-            f"State: {run_state.upper()}    ·    "
-            f"Events in this session: {snapshot.event_count}"
+            f"State: {run_state.upper()}    ·    Events in this session: {snapshot.event_count}"
         )
         if reason:
             status_text += f"    ·    Reason: {reason.replace('_', ' ')}"
@@ -558,10 +557,7 @@ class MainWindow(QMainWindow):
         emergency_latched = self.services.safety.emergency_stopped
         ready = snapshot is not None and snapshot.status is SimulatorStatus.READY
         self.start_button.setEnabled(
-            ready
-            and not active
-            and self.selected_scenario_id is not None
-            and not emergency_latched
+            ready and not active and self.selected_scenario_id is not None and not emergency_latched
         )
         self.pause_button.setEnabled(active and state == SafetyState.RUNNING.value)
         self.resume_button.setEnabled(

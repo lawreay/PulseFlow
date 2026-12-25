@@ -77,7 +77,6 @@ def test_application_services_use_the_injected_data_directory(tmp_path) -> None:
     assert services.targets.list_targets() == ()
 
 
-
 def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Live simulation")
