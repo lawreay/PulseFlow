@@ -139,9 +139,7 @@ class ScenarioRepository:
                     "selection_mode = ?, seed = ? WHERE id = ?",
                     (clean, clean.casefold(), category_id, selection_mode, seed, scenario_id),
                 )
-                db.execute(
-                    "DELETE FROM scenario_categories WHERE scenario_id = ?", (scenario_id,)
-                )
+                db.execute("DELETE FROM scenario_categories WHERE scenario_id = ?", (scenario_id,))
                 db.executemany(
                     "INSERT INTO scenario_categories(scenario_id, category_id, position) "
                     "VALUES (?, ?, ?)",
@@ -220,9 +218,7 @@ class ScenarioRepository:
         if isinstance(priority, bool) or not isinstance(priority, int):
             raise ValueError("Milestone priority must be an integer")
         with self.database.transaction() as db:
-            scenario = db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone()
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
             if scenario is None:
                 raise KeyError("Scenario not found")
             cursor = db.execute(
@@ -253,9 +249,10 @@ class ScenarioRepository:
         """Return due milestones and atomically claim one-time milestones."""
         with self.database.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
-            if db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone() is None:
+            if (
+                db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
+                is None
+            ):
                 raise KeyError("Scenario not found")
             rows = db.execute(
                 "SELECT id, scenario_id, name, message, trigger_at, repeat_every, "
