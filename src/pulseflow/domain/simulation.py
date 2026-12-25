@@ -107,3 +107,24 @@ class ManagedTarget:
             raise ValueError("Managed target event count must be a non-negative integer")
         if not isinstance(self.identity_verified, bool):
             raise ValueError("Managed target identity verification flag must be boolean")
+
+
+class SafetyState(StrEnum):
+    """Lifecycle state for one target's safety controller."""
+
+    STOPPED = "stopped"
+    READY = "ready"
+    RUNNING = "running"
+    PAUSED = "paused"
+    ERROR = "error"
+
+
+class SafetyReason(StrEnum):
+    """Conditions that prevent a target from safely emitting another event."""
+
+    TARGET_LOST = "target_lost"
+    IDENTITY_MISMATCH = "identity_mismatch"
+    ENVIRONMENT_CHANGED = "environment_changed"
+    ADAPTER_ERROR = "adapter_error"
+    EVENT_LIMIT_REACHED = "event_limit_reached"
+    MANUAL_PAUSE = "manual_pause"
