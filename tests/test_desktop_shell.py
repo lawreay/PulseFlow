@@ -151,7 +151,6 @@ def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
     window.close()
 
 
-
 def test_dashboard_can_retry_failed_emergency_stop(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Emergency retry")
