@@ -12,6 +12,7 @@ from pulseflow.repositories.event_history_repository import EventHistoryReposito
 from pulseflow.repositories.library_repository import LibraryRepository
 from pulseflow.repositories.scenario_repository import ScenarioRepository
 from pulseflow.safety import SafetyCoordinator
+from pulseflow.services.message_library import MessageLibraryService
 from pulseflow.services.target_manager import TargetManager
 
 
@@ -22,6 +23,7 @@ class ApplicationServices:
     data_directory: Path
     database: Database
     library: LibraryRepository
+    message_library: MessageLibraryService
     scenarios: ScenarioRepository
     targets: TargetManager
     event_history: EventHistoryRepository
@@ -48,6 +50,7 @@ def build_application_services(
         data_directory=directory,
         database=database,
         library=LibraryRepository(database),
+        message_library=MessageLibraryService(database),
         scenarios=ScenarioRepository(database),
         targets=TargetManager(LocalSimulatorAdapter),
         event_history=EventHistoryRepository(database),

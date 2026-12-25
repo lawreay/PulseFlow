@@ -60,6 +60,7 @@
 - [ ] PySide6 dashboard and target manager
   - [x] Application composition root and per-user SQLite data directory
   - [x] Target create/list/remove shell and scenario selector
+  - [ ] Message library category/message management and TXT/CSV import/export UI
   - [x] Simulation controls and per-target worker threads
   - [x] Live persisted event history
   - [x] Emergency-stop and reset controls
