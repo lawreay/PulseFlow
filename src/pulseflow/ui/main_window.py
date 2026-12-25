@@ -497,7 +497,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Could not add target", str(exc))
 
     def _on_library_changed(self) -> None:
-        self.scenario_page.refresh()
+        self.scenario_page.refresh_categories()
         self._refresh_scenarios()
         self._refresh_controls()
 

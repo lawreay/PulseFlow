@@ -76,8 +76,71 @@ class ScenarioPage(QWidget):
             self.new_scenario()
         self._refresh_controls()
 
+    def refresh_categories(self) -> None:
+        """Refresh category choices without discarding an unsaved scenario draft."""
+        draft_name = self.name_edit.text()
+        draft_mode = self.selection_mode_combo.currentData()
+        draft_seed = self.seed_spin.value()
+        draft_category_ids = self.selected_category_ids
+        selected_row = self.category_list.currentRow()
+        scenario_id = self._scenario_id
+
+        self._refresh_category_options()
+        categories = {
+            int(row["id"]): str(row["name"])
+            for row in self.services.library.list_categories()
+        }
+        self.category_list.blockSignals(True)
+        self.category_list.clear()
+        for category_id in draft_category_ids:
+            if category_id not in categories:
+                continue
+            item = QListWidgetItem(categories[category_id])
+            item.setData(Qt.ItemDataRole.UserRole, category_id)
+            item.setSizeHint(QSize(0, 40))
+            self.category_list.addItem(item)
+        if self.category_list.count():
+            self.category_list.setCurrentRow(
+                min(max(selected_row, 0), self.category_list.count() - 1)
+            )
+        self.category_list.blockSignals(False)
+
+        if scenario_id is not None:
+            try:
+                scenario = self.services.scenarios.get_scenario(scenario_id)
+            except KeyError:
+                self._scenario_id = None
+                self.scenario_list.blockSignals(True)
+                for index in range(self.scenario_list.count() - 1, -1, -1):
+                    item = self.scenario_list.item(index)
+                    if item.data(Qt.ItemDataRole.UserRole) == scenario_id:
+                        self.scenario_list.takeItem(index)
+                        break
+                self.scenario_list.setCurrentRow(-1)
+                self.scenario_list.blockSignals(False)
+                self.status_label.setText(
+                    "The saved scenario was removed. Save this draft as a new scenario."
+                )
+            else:
+                for index in range(self.scenario_list.count()):
+                    item = self.scenario_list.item(index)
+                    if item.data(Qt.ItemDataRole.UserRole) == scenario_id:
+                        mode = str(scenario["selection_mode"]).replace("_", " ").title()
+                        item.setText(
+                            f"{scenario['name']}  ·  {len(scenario['category_ids'])} "
+                            f"categories  ·  {mode}"
+                        )
+                        break
+
+        self.name_edit.setText(draft_name)
+        mode_index = self.selection_mode_combo.findData(draft_mode)
+        self.selection_mode_combo.setCurrentIndex(max(0, mode_index))
+        self.seed_spin.setValue(draft_seed)
+        self._refresh_controls()
+
     def new_scenario(self) -> None:
         """Clear the editor to create a new scenario."""
+
         self.scenario_list.setCurrentRow(-1)
         self._clear_form()
         self.name_edit.setFocus()
