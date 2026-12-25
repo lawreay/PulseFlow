@@ -29,6 +29,7 @@ class SimulationRunner:
         self.counter = counter or EventCounter()
         self._expected_identity = target.identify()
         self._started = False
+        self._failed = False
 
     def start(self) -> None:
         """Start only the target whose identity was captured when this run was created."""
@@ -52,43 +53,52 @@ class SimulationRunner:
 
     def emit_next(self) -> tuple[ChatEvent, ...]:
         """Emit all milestone events due on this tick, then its selected scenario message."""
+        if self._failed:
+            raise RuntimeError("Simulation runner is terminal after a failed tick")
         self._require_running_target()
         event_number = self.counter.value + 1
 
         # Select first: an empty scenario must not consume a one-time milestone claim.
         selected_message = self.engine.select_message(self.scenario_id, event_number)
         due_milestones = self.engine.due_milestones_for_event(self.scenario_id, event_number)
-        self.counter.advance()
 
         emitted: list[ChatEvent] = []
         event_index = 1
-        for milestone in due_milestones:
+        try:
+            for milestone in due_milestones:
+                self._require_running_target()
+                if milestone["repeat_every"] is None and not self.engine.claim_milestone(
+                    int(milestone["id"]), event_number
+                ):
+                    continue
+                event = ChatEvent(
+                    target_id=self._expected_identity.target_id,
+                    event_number=event_number,
+                    event_index=event_index,
+                    sender=self.sender,
+                    message=str(milestone["message"]),
+                    kind=SimulatedEventKind.MILESTONE,
+                )
+                emitted.append(self.target.emit_simulated_event(event))
+                event_index += 1
+
             self._require_running_target()
-            if milestone["repeat_every"] is None and not self.engine.claim_milestone(
-                int(milestone["id"]), event_number
-            ):
-                continue
-            event = ChatEvent(
+            scenario_event = ChatEvent(
                 target_id=self._expected_identity.target_id,
                 event_number=event_number,
                 event_index=event_index,
                 sender=self.sender,
-                message=str(milestone["message"]),
-                kind=SimulatedEventKind.MILESTONE,
+                message=str(selected_message["content"]),
+                kind=SimulatedEventKind.MESSAGE,
             )
-            emitted.append(self.target.emit_simulated_event(event))
-            event_index += 1
+            emitted.append(self.target.emit_simulated_event(scenario_event))
+        except Exception:
+            # Partial output cannot be safely replayed by this in-memory runner.
+            self._failed = True
+            raise
 
-        self._require_running_target()
-        scenario_event = ChatEvent(
-            target_id=self._expected_identity.target_id,
-            event_number=event_number,
-            event_index=event_index,
-            sender=self.sender,
-            message=str(selected_message["content"]),
-            kind=SimulatedEventKind.MESSAGE,
-        )
-        emitted.append(self.target.emit_simulated_event(scenario_event))
+        # Commit the tick only after every event for it has been recorded.
+        self.counter.advance()
         return tuple(emitted)
 
     def stop(self) -> None:
