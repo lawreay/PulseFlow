@@ -55,10 +55,11 @@ def test_library_page_imports_and_exports_txt_and_csv(tmp_path, qapp) -> None:
     page.import_file(exported)
     assert [
         item["content"] for item in services.library.list_messages(second_category_id)
-    ] == ["One", "Two"]
-    assert any(
-        item["id"] == category_id for item in services.library.list_categories()
-    )
+    ] == [
+        "One",
+        "Two",
+    ]
+    assert any(item["id"] == category_id for item in services.library.list_categories())
     page.close()
 
 

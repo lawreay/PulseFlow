@@ -316,9 +316,7 @@ class LibraryPage(QWidget):
                     None,
                 )
                 if category is not None:
-                    item.setText(
-                        f"{category['name']}  ·  {category['message_count']} messages"
-                    )
+                    item.setText(f"{category['name']}  ·  {category['message_count']} messages")
                 break
 
     def _refresh_controls(self, *_args: object) -> None:
