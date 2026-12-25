@@ -245,7 +245,7 @@ class MainWindow(QMainWindow):
         self.scenario_combo.setMinimumHeight(38)
         scenario_layout.addWidget(scenario_label)
         scenario_layout.addWidget(self.scenario_combo)
-        self.scenario_empty = QLabel("No scenarios found. Create one in the scenario repository.")
+        self.scenario_empty = QLabel("No saved scenarios are available yet.")
         self.scenario_empty.setObjectName("muted")
         scenario_layout.addWidget(self.scenario_empty)
         workspace_layout.addWidget(scenario_panel)

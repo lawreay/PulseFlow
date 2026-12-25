@@ -101,6 +101,11 @@ The V1 adapter is the built-in simulator. It exposes an immutable events snapsho
 - Each target has an independent state machine.
 - Environment/session identity changes pause that target.
 
+## Desktop application composition and UI
+- `ApplicationServices` is the composition root for the local SQLite database, repositories, target manager, event history, and safety coordinator. Startup performs no background work.
+- `MainWindow` currently owns target creation/removal and scenario selection only. Simulation execution controls and worker-thread lifecycle are delivered separately.
+- The application database lives in the current user's local application-data directory; tests inject a temporary directory.
+
 ## Concurrency
 Start with a single Qt worker per active local simulator target only if needed for UI responsiveness. Use cooperative cancellation and bounded queues. Avoid a distributed scheduler or background service in V1.
 
