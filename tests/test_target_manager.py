@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from pulseflow.adapters.simulator import LocalSimulatorAdapter
 from pulseflow.domain.simulation import ChatEvent, SimulatorStatus
 from pulseflow.services.target_manager import TargetManager
 
@@ -19,7 +20,7 @@ def emit_one(adapter, message: str) -> None:
 
 
 def test_manager_creates_independent_targets_and_lists_snapshots() -> None:
-    manager = TargetManager()
+    manager = TargetManager(LocalSimulatorAdapter)
 
     first = manager.create_target("Target one")
     second = manager.create_target("Target two")
@@ -34,7 +35,7 @@ def test_manager_creates_independent_targets_and_lists_snapshots() -> None:
 
 
 def test_manager_keeps_target_event_histories_isolated() -> None:
-    manager = TargetManager()
+    manager = TargetManager(LocalSimulatorAdapter)
     first = manager.create_target("First")
     second = manager.create_target("Second")
 
@@ -49,7 +50,7 @@ def test_manager_keeps_target_event_histories_isolated() -> None:
 
 
 def test_manager_fails_closed_when_registered_identity_changes() -> None:
-    manager = TargetManager()
+    manager = TargetManager(LocalSimulatorAdapter)
     target = manager.create_target("Stable target")
     target_id = target.identify().target_id
 
@@ -66,7 +67,7 @@ def test_manager_fails_closed_when_registered_identity_changes() -> None:
 
 
 def test_manager_refuses_to_remove_running_target_but_removes_stopped_target() -> None:
-    manager = TargetManager()
+    manager = TargetManager(LocalSimulatorAdapter)
     target = manager.create_target("Temporary")
     target_id = target.identify().target_id
     target.start()
@@ -85,7 +86,7 @@ def test_manager_refuses_to_remove_running_target_but_removes_stopped_target() -
 
 
 def test_manager_rejects_blank_names_and_unknown_target_ids() -> None:
-    manager = TargetManager()
+    manager = TargetManager(LocalSimulatorAdapter)
 
     with pytest.raises(ValueError, match="display name"):
         manager.create_target("  ")

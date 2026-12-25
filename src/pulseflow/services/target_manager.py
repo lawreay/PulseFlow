@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from pulseflow.adapters.simulator import LocalSimulatorAdapter
 from pulseflow.domain.ports import TargetAdapter
 from pulseflow.domain.simulation import ManagedTarget, SimulatorStatus, TargetIdentity
 
@@ -22,9 +21,9 @@ class TargetManager:
 
     def __init__(
         self,
-        adapter_factory: Callable[[str], TargetAdapter] | None = None,
+        adapter_factory: Callable[[str], TargetAdapter],
     ) -> None:
-        self._adapter_factory = adapter_factory or LocalSimulatorAdapter
+        self._adapter_factory = adapter_factory
         self._targets: dict[str, _TargetEntry] = {}
 
     def create_target(self, display_name: str = "Local simulator") -> TargetAdapter:
@@ -70,7 +69,7 @@ class TargetManager:
                 identity=entry.identity,
                 display_name=entry.display_name,
                 status=entry.adapter.current_state(),
-                event_count=len(getattr(entry.adapter, "events", ())),
+                event_count=len(entry.adapter.events),
                 identity_verified=self._identity_matches(entry),
             )
             for entry in self._targets.values()
