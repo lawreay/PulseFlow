@@ -204,6 +204,7 @@ class MainWindow(QMainWindow):
         failures = self.services.safety.emergency_stop()
         for handle in tuple(self._workers.values()):
             handle.worker.stop_requested.emit()
+        self._cleanup_stopped_registrations()
         for target_id in failures:
             self._safety_states[target_id] = (SafetyState.ERROR.value, "adapter_stop_failed")
         message = (
@@ -224,7 +225,7 @@ class MainWindow(QMainWindow):
         self._refresh_controls()
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        if self._workers:
+        if self._workers or self.services.safety.target_ids:
             self.services.safety.emergency_stop()
             handles = tuple(self._workers.values())
             for handle in handles:
@@ -239,6 +240,7 @@ class MainWindow(QMainWindow):
                     )
                     event.ignore()
                     return
+            self._cleanup_stopped_registrations()
         super().closeEvent(event)
 
     def _build_ui(self) -> None:
@@ -564,6 +566,9 @@ class MainWindow(QMainWindow):
             active
             and state == SafetyState.PAUSED.value
             and reason != SafetyReason.EVENT_LIMIT_REACHED.value
+            and snapshot is not None
+            and snapshot.status is SimulatorStatus.RUNNING
+            and snapshot.identity_verified
             and not emergency_latched
         )
         self.stop_button.setEnabled(active)
@@ -601,7 +606,17 @@ class MainWindow(QMainWindow):
         target_id = self._thread_targets.pop(thread, None)
         if target_id is not None:
             self._workers.pop(target_id, None)
+        self._cleanup_stopped_registrations()
         self.refresh()
+
+    def _cleanup_stopped_registrations(self) -> None:
+        for target_id in self.services.safety.target_ids:
+            if target_id in self._workers:
+                continue
+            try:
+                self.services.safety.unregister_target(target_id)
+            except (KeyError, RuntimeError):
+                continue
 
     @staticmethod
     def _style_sheet() -> str:
