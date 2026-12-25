@@ -176,9 +176,11 @@ class LibraryPage(QWidget):
         messages = self.services.library.list_messages(category_id)
         selected_item: QListWidgetItem | None = None
         for message in messages:
-            item = QListWidgetItem(str(message["content"]))
+            content = str(message["content"])
+            item = QListWidgetItem(content)
             item.setData(Qt.ItemDataRole.UserRole, int(message["id"]))
-            item.setSizeHint(QSize(0, 42))
+            estimated_lines = max(content.count("\\n") + 1, (len(content) + 79) // 80)
+            item.setSizeHint(QSize(0, min(180, max(42, estimated_lines * 22))))
             self.message_list.addItem(item)
             if int(message["id"]) == selected_message_id:
                 selected_item = item
