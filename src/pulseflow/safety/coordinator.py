@@ -50,6 +50,8 @@ class SafetyCoordinator:
             raise RuntimeError("Target identity verification failed during registration")
         if adapter.current_state() is not SimulatorStatus.READY:
             raise ValueError("Only READY targets can be registered")
+        if machine.is_closed:
+            raise ValueError("Cannot register a closed safety machine")
         if machine.state not in {SafetyState.STOPPED, SafetyState.READY}:
             raise ValueError("Safety machine must be STOPPED or READY when registered")
         with self._lock:

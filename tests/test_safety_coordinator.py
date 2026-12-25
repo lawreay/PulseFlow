@@ -97,6 +97,12 @@ def test_registration_rejects_mismatched_and_duplicate_targets() -> None:
     with pytest.raises(ValueError, match="already registered"):
         coordinator.register_target(target, machine)
 
+    closed_target = LocalSimulatorAdapter("Closed target")
+    closed_machine = SafetyStateMachine(closed_target.identify().target_id)
+    closed_machine.stop()
+    with pytest.raises(ValueError, match="closed safety machine"):
+        coordinator.register_target(closed_target, closed_machine)
+
 
 def test_target_can_only_be_unregistered_after_both_parts_stop() -> None:
     coordinator = SafetyCoordinator()
