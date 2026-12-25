@@ -67,5 +67,9 @@ class ChatEvent:
             raise ValueError("Message cannot be empty")
         if not isinstance(self.kind, SimulatedEventKind):
             raise ValueError("Unsupported simulated event kind")
+        if not isinstance(self.event_id, str) or not self.event_id.strip():
+            raise ValueError("Event ID cannot be empty")
+        if not isinstance(self.occurred_at, datetime):
+            raise ValueError("Event timestamp must be a datetime")
         if self.occurred_at.tzinfo is None or self.occurred_at.utcoffset() is None:
             raise ValueError("Event timestamp must be timezone-aware")

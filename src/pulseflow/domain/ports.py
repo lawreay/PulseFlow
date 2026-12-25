@@ -19,6 +19,10 @@ class TargetAdapter(Protocol):
         """Confirm that the current target still matches the expected identity."""
         ...
 
+    def start(self) -> None:
+        """Explicitly activate a target that is ready to run."""
+        ...
+
     def emit_simulated_event(self, event: ChatEvent) -> ChatEvent:
         """Emit one explicitly simulated event to the local target."""
         ...
