@@ -50,7 +50,7 @@ class SimulationRunner:
 
         # Select first: an empty scenario must not consume a one-time milestone claim.
         selected_message = self.engine.select_message(self.scenario_id, event_number)
-        due_milestones = self.engine.milestones_for_event(self.scenario_id, event_number)
+        due_milestones = self.engine.due_milestones_for_event(self.scenario_id, event_number)
         self.counter.advance()
 
         pending: list[tuple[str, SimulatedEventKind]] = [

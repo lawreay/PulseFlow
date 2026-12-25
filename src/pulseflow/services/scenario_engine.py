@@ -53,6 +53,18 @@ class ScenarioEngine:
             index = rng.randrange(len(messages))
         return messages[index]
 
+    def due_milestones_for_event(
+        self, scenario_id: int, event_number: int
+    ) -> list[dict[str, object]]:
+        if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
+            raise ValueError("Event number must be a positive integer")
+        return self.scenarios.due_milestones_for_event(scenario_id, event_number)
+
+    def claim_milestone(self, milestone_id: int, event_number: int) -> bool:
+        if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
+            raise ValueError("Event number must be a positive integer")
+        return self.scenarios.claim_milestone(milestone_id, event_number)
+
     def milestones_for_event(self, scenario_id: int, event_number: int) -> list[dict[str, object]]:
         if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
             raise ValueError("Event number must be a positive integer")

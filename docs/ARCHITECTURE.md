@@ -57,7 +57,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - A scenario selects from the combined message sequence of its ordered categories; messages within each category retain repository order.
 - Sequential selection maps event 1 to the first combined message and wraps after the final message.
 - Seeded-random selection derives a deterministic choice from the scenario seed and event number. It does not depend on prior calls or mutable random-generator state.
-- One-time milestones are claimed transactionally and returned at most once, including after restart.
+- The legacy milestone lookup claims one-time milestones transactionally when returned. The simulation runner instead lists due milestones without claiming them, then atomically claims each one immediately before its individual emission. A failed target verification does not consume later milestone claims.
 - Repeating milestones are due at the trigger event and each configured interval thereafter.
 - Due milestones are ordered by descending priority, then trigger event and creation order; disabled milestones are excluded.
 - Each runner tick selects the scenario message first, then resolves due milestones. This avoids claiming a one-time milestone if the scenario has no selectable messages.
