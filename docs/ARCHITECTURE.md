@@ -78,7 +78,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - The adapter is deliberately in-memory in this slice. Durable per-target history and multi-target orchestration are separate Phase 3 work.
 
 ## Target adapter contract
-The V1 adapter is the built-in simulator. It exposes identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
+The V1 adapter is the built-in simulator. It exposes an immutable events snapshot plus identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
 
 ## Safety invariants
 - No event is emitted unless target verification succeeds immediately beforehand.

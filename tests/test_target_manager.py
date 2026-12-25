@@ -4,6 +4,11 @@ import pytest
 
 from pulseflow.adapters.simulator import LocalSimulatorAdapter
 from pulseflow.domain.simulation import ChatEvent, SimulatorStatus
+from pulseflow.persistence.database import Database
+from pulseflow.repositories.library_repository import LibraryRepository
+from pulseflow.repositories.scenario_repository import ScenarioRepository
+from pulseflow.services.scenario_engine import ScenarioEngine
+from pulseflow.services.simulation_runner import SimulationRunner
 from pulseflow.services.target_manager import TargetManager
 
 
@@ -94,3 +99,34 @@ def test_manager_rejects_blank_names_and_unknown_target_ids() -> None:
         manager.get_target(" ")
     with pytest.raises(KeyError, match="Target not found"):
         manager.get_target("missing")
+
+
+
+def test_manager_runs_independent_scenarios_on_separate_targets(tmp_path) -> None:
+    database = Database(tmp_path / "multi-target.db")
+    library = LibraryRepository(database)
+    category_id = library.create_category("Shared messages")
+    library.add_message(category_id, "First simulation message")
+    library.add_message(category_id, "Second simulation message")
+    scenarios = ScenarioRepository(database)
+    first_scenario = scenarios.create_scenario("First scenario", category_id)
+    second_scenario = scenarios.create_scenario("Second scenario", category_id)
+    engine = ScenarioEngine(scenarios, library)
+    manager = TargetManager(LocalSimulatorAdapter)
+    first_target = manager.create_target("First target")
+    second_target = manager.create_target("Second target")
+    first_runner = SimulationRunner(engine, first_target, first_scenario)
+    second_runner = SimulationRunner(engine, second_target, second_scenario)
+
+    first_runner.start()
+    second_runner.start()
+    first_event = first_runner.emit_next()[0]
+    second_event = second_runner.emit_next()[0]
+
+    assert first_event.event_number == second_event.event_number == 1
+    assert first_event.target_id == first_target.identify().target_id
+    assert second_event.target_id == second_target.identify().target_id
+    assert first_target.events == (first_event,)
+    assert second_target.events == (second_event,)
+    assert first_target.events[0].event_id != second_target.events[0].event_id
+    assert [target.event_count for target in manager.list_targets()] == [1, 1]
