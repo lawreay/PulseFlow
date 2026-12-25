@@ -62,7 +62,9 @@ class ScenarioPage(QWidget):
         for scenario in self.services.scenarios.list_scenarios():
             category_ids = scenario["category_ids"]
             mode = str(scenario["selection_mode"]).replace("_", " ").title()
-            item = QListWidgetItem(f"{scenario['name']}  ·  {len(category_ids)} categories  ·  {mode}")
+            item = QListWidgetItem(
+                f"{scenario['name']}  ·  {len(category_ids)} categories  ·  {mode}"
+            )
             item.setData(Qt.ItemDataRole.UserRole, int(scenario["id"]))
             item.setSizeHint(QSize(0, 48))
             self.scenario_list.addItem(item)
@@ -216,7 +218,9 @@ class ScenarioPage(QWidget):
             raise ValueError("Scenario name cannot be empty")
         if not category_ids:
             raise ValueError("Add at least one category to the scenario")
-        if not any(self.services.library.list_messages(category_id) for category_id in category_ids):
+        if not any(
+            self.services.library.list_messages(category_id) for category_id in category_ids
+        ):
             raise ValueError("At least one selected category must contain a message")
         if mode not in {"sequential", "seeded_random"}:
             raise ValueError("Select a valid message selection mode")
@@ -477,8 +481,11 @@ class ScenarioPage(QWidget):
         )
         self.new_scenario_button.setEnabled(editable)
         self.delete_scenario_button.setEnabled(editable and has_scenario)
+        category_already_selected = (
+            self.category_combo.currentData() in self.selected_category_ids
+        )
         self.add_category_button.setEnabled(
-            editable and has_category and self.category_combo.currentData() not in self.selected_category_ids
+            editable and has_category and not category_already_selected
         )
         self.remove_category_button.setEnabled(editable and selected_row >= 0)
         self.move_category_up_button.setEnabled(editable and selected_row > 0)

@@ -600,9 +600,13 @@ class MainWindow(QMainWindow):
         locked = bool(self._workers)
         self.library_page.set_locked(locked)
         self.scenario_page.set_locked(locked)
-        self.start_button.setEnabled(
-            ready and not active and self._selected_scenario_has_messages() and not emergency_latched
+        can_start = (
+            ready
+            and not active
+            and self._selected_scenario_has_messages()
+            and not emergency_latched
         )
+        self.start_button.setEnabled(can_start)
         self.pause_button.setEnabled(active and state == SafetyState.RUNNING.value)
         self.resume_button.setEnabled(
             active
