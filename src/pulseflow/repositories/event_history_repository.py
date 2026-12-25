@@ -42,15 +42,21 @@ class EventHistoryRepository:
                     "Event ID or target event order has already been recorded"
                 ) from exc
 
-    def list_for_target(self, target_id: str) -> tuple[ChatEvent, ...]:
-        """Return a target's complete history in simulated event/index order."""
+    def list_for_target(
+        self, target_id: str, limit: int = 1000, offset: int = 0
+    ) -> tuple[ChatEvent, ...]:
+        """Return a bounded page of target history in simulated event/index order."""
         clean_target_id = self._validate_target_id(target_id)
+        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10000:
+            raise ValueError("History page limit must be between 1 and 10000")
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise ValueError("History page offset must be a non-negative integer")
         with self.database.transaction() as db:
             rows = db.execute(
                 "SELECT event_id, target_id, event_number, event_index, sender, "
                 "message, kind, occurred_at FROM simulation_events "
-                "WHERE target_id = ? ORDER BY event_number, event_index",
-                (clean_target_id,),
+                "WHERE target_id = ? ORDER BY event_number, event_index LIMIT ? OFFSET ?",
+                (clean_target_id, limit, offset),
             ).fetchall()
             return tuple(
                 ChatEvent(

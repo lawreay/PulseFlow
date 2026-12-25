@@ -88,3 +88,24 @@ def test_event_history_validates_target_id_and_event_type(tmp_path) -> None:
         history.list_for_target(" ")
     with pytest.raises(ValueError, match="ChatEvent"):
         history.record_event("not an event")
+
+
+
+def test_event_history_supports_bounded_pagination(tmp_path) -> None:
+    history = EventHistoryRepository(Database(tmp_path / "history.db"))
+    for number in range(1, 5):
+        history.record_event(make_event("target-a", number))
+
+    assert [event.event_number for event in history.list_for_target("target-a", limit=2)] == [
+        1,
+        2,
+    ]
+    assert [event.event_number for event in history.list_for_target("target-a", limit=2, offset=2)] == [
+        3,
+        4,
+    ]
+    assert history.count_for_target("target-a") == 4
+    with pytest.raises(ValueError, match="page limit"):
+        history.list_for_target("target-a", limit=0)
+    with pytest.raises(ValueError, match="page offset"):
+        history.list_for_target("target-a", offset=-1)

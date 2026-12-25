@@ -86,8 +86,6 @@ _MIGRATIONS = {
             recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(target_id, event_number, event_index)
         )""",
-        "CREATE INDEX idx_simulation_events_target_order "
-        "ON simulation_events(target_id, event_number, event_index)",
     ),
 }
 
