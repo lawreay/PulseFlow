@@ -58,6 +58,8 @@ class SimulationRunner:
         )
         if self.safety.target_id != self._expected_identity.target_id:
             raise ValueError("Safety machine target ID does not match the adapter")
+        if self.safety.is_closed or self.safety.state is not SafetyState.STOPPED:
+            raise ValueError("Runner requires a new, unprepared safety state machine")
         self.coordinator = coordinator
         if self.coordinator is not None:
             self.coordinator.register_target(self.target, self.safety)
@@ -111,14 +113,14 @@ class SimulationRunner:
             if not self._require_running_target():
                 break
             pending = self._pending_events[self._pending_index]
-            if pending.one_time and pending.milestone_id is not None:
-                if not self.engine.claim_milestone(
-                    pending.milestone_id,
-                    pending.event.event_number,
-                ):
-                    self._pending_index += 1
-                    continue
             try:
+                if pending.one_time and pending.milestone_id is not None:
+                    if not self.engine.claim_milestone(
+                        pending.milestone_id,
+                        pending.event.event_number,
+                    ):
+                        self._pending_index += 1
+                        continue
                 emitted_event = self._emit_and_record(pending.event)
                 self.safety.record_event()
             except Exception:

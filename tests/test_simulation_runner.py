@@ -192,7 +192,7 @@ def test_runner_checks_target_identity_before_each_event(setup):
     assert runner.safety.state is SafetyState.PAUSED
     assert runner.safety.reason is SafetyReason.IDENTITY_MISMATCH
     assert runner.counter.value == 0
-    remaining = scenarios.milestones_for_event(scenario_id, 1)
+    remaining = scenarios.due_milestones_for_event(scenario_id, 1)
     assert [milestone["name"] for milestone in remaining] == ["Second"]
 
     target._identity = original_identity
@@ -241,7 +241,6 @@ def test_runner_stops_after_event_history_write_failure(setup):
     assert runner.counter.value == 0
     with pytest.raises(RuntimeError, match="terminal after a failed tick"):
         runner.emit_next()
-
 
 
 def test_event_limit_pauses_before_the_next_pending_event(setup):
