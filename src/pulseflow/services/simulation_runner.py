@@ -53,24 +53,35 @@ class SimulationRunner:
         due_milestones = self.engine.due_milestones_for_event(self.scenario_id, event_number)
         self.counter.advance()
 
-        pending: list[tuple[str, SimulatedEventKind]] = [
-            (str(milestone["message"]), SimulatedEventKind.MILESTONE)
-            for milestone in due_milestones
-        ]
-        pending.append((str(selected_message["content"]), SimulatedEventKind.MESSAGE))
-
         emitted: list[ChatEvent] = []
-        for event_index, (message, kind) in enumerate(pending, start=1):
+        event_index = 1
+        for milestone in due_milestones:
             self._require_running_target()
+            if milestone["repeat_every"] is None and not self.engine.claim_milestone(
+                int(milestone["id"]), event_number
+            ):
+                continue
             event = ChatEvent(
                 target_id=self._expected_identity.target_id,
                 event_number=event_number,
                 event_index=event_index,
                 sender=self.sender,
-                message=message,
-                kind=kind,
+                message=str(milestone["message"]),
+                kind=SimulatedEventKind.MILESTONE,
             )
             emitted.append(self.target.emit_simulated_event(event))
+            event_index += 1
+
+        self._require_running_target()
+        scenario_event = ChatEvent(
+            target_id=self._expected_identity.target_id,
+            event_number=event_number,
+            event_index=event_index,
+            sender=self.sender,
+            message=str(selected_message["content"]),
+            kind=SimulatedEventKind.MESSAGE,
+        )
+        emitted.append(self.target.emit_simulated_event(scenario_event))
         return tuple(emitted)
 
     def stop(self) -> None:

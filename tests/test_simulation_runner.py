@@ -43,7 +43,9 @@ def test_runner_emits_scenario_messages_in_order(setup):
 def test_due_milestones_are_emitted_before_scenario_message_in_priority_order(setup):
     _, scenarios, scenario_id, engine = setup
     scenarios.add_milestone(scenario_id, "Low", 1, message="Low priority", priority=1)
-    scenarios.add_milestone(scenario_id, "Disabled", 1, message="Disabled", enabled=False, priority=99)
+    scenarios.add_milestone(
+        scenario_id, "Disabled", 1, message="Disabled", enabled=False, priority=99
+    )
     scenarios.add_milestone(scenario_id, "High", 1, message="High priority", priority=10)
     target = LocalSimulatorAdapter()
     runner = SimulationRunner(engine, target, scenario_id)
