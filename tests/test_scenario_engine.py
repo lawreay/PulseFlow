@@ -223,3 +223,60 @@ def test_migrations_four_and_five_backfill_categories_and_add_event_history(tmp_
             ("simulation_events",),
         ).fetchone()
         assert table["name"] == "simulation_events"
+
+
+def test_milestone_edit_resets_one_time_claim_and_updates_configuration(setup):
+    _, scenarios, category_id = setup
+    scenario_id = scenarios.create_scenario("Editable milestone", category_id)
+    milestone_id = scenarios.add_milestone(
+        scenario_id,
+        "Initial",
+        3,
+        message="Initial message",
+        priority=1,
+    )
+    assert [item["name"] for item in scenarios.milestones_for_event(scenario_id, 3)] == ["Initial"]
+    assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1
+
+    scenarios.update_milestone(
+        milestone_id,
+        "Revised",
+        5,
+        repeat_every=2,
+        message="Revised message",
+        enabled=False,
+        priority=9,
+    )
+    updated = scenarios.list_milestones(scenario_id)[0]
+    assert updated["name"] == "Revised"
+    assert updated["message"] == "Revised message"
+    assert updated["trigger_at"] == 5
+    assert updated["repeat_every"] == 2
+    assert updated["enabled"] == 0
+    assert updated["priority"] == 9
+    assert updated["fired"] == 0
+
+    scenarios.update_milestone(milestone_id, "Enabled again", 7, enabled=True)
+    assert scenarios.list_milestones(scenario_id)[0]["fired"] == 0
+    assert scenarios.due_milestones_for_event(scenario_id, 7)[0]["name"] == "Enabled again"
+
+
+def test_milestone_edit_validates_configuration_and_missing_ids(setup):
+    _, scenarios, category_id = setup
+    scenario_id = scenarios.create_scenario("Milestone validation", category_id)
+    milestone_id = scenarios.add_milestone(scenario_id, "Valid", 1)
+
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(milestone_id, "", 2)
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(milestone_id, "Invalid", 0)
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(milestone_id, "Invalid", 2, repeat_every=0)
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(milestone_id, "Invalid", 2, enabled=1)
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(milestone_id, "Invalid", 2, priority=True)
+    with pytest.raises(KeyError):
+        scenarios.update_milestone(999, "Missing", 2)
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(True, "Invalid ID", 2)
