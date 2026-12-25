@@ -243,6 +243,44 @@ class ScenarioRepository:
                 ).fetchall()
             ]
 
+    def update_milestone(
+        self,
+        milestone_id: int,
+        name: str,
+        trigger_at: int,
+        repeat_every: int | None = None,
+        message: str | None = None,
+        enabled: bool = True,
+        priority: int = 0,
+    ) -> None:
+        """Update milestone configuration and reset its one-time firing history."""
+        clean = unicodedata.normalize("NFC", name.strip())
+        content = unicodedata.normalize("NFC", (message if message is not None else name).strip())
+        if not clean:
+            raise ValueError("Milestone name cannot be empty")
+        if not content:
+            raise ValueError("Milestone message cannot be empty")
+        if isinstance(trigger_at, bool) or not isinstance(trigger_at, int) or trigger_at <= 0:
+            raise ValueError("Milestone trigger must be a positive integer")
+        if repeat_every is not None and (
+            isinstance(repeat_every, bool) or not isinstance(repeat_every, int) or repeat_every <= 0
+        ):
+            raise ValueError("Repeat interval must be a positive integer")
+        if not isinstance(enabled, bool):
+            raise ValueError("Milestone enabled state must be a boolean")
+        if isinstance(priority, bool) or not isinstance(priority, int):
+            raise ValueError("Milestone priority must be an integer")
+        with self.database.transaction() as db:
+            cursor = db.execute(
+                "UPDATE milestones SET name = ?, message = ?, trigger_at = ?, "
+                "repeat_every = ?, enabled = ?, priority = ? WHERE id = ?",
+                (clean, content, trigger_at, repeat_every, int(enabled), priority, milestone_id),
+            )
+            if cursor.rowcount == 0:
+                raise KeyError("Milestone not found")
+            # Editing a one-time milestone makes the revised configuration eligible again.
+            db.execute("DELETE FROM milestone_firings WHERE milestone_id = ?", (milestone_id,))
+
     def due_milestones_for_event(
         self, scenario_id: int, event_number: int
     ) -> list[dict[str, object]]:
