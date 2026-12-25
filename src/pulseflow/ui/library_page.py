@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, Signal
@@ -420,7 +421,7 @@ class LibraryPage(QWidget):
             return
         try:
             report = self.import_file(path)
-        except (OSError, ValueError, KeyError) as exc:
+        except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
             QMessageBox.warning(self, "Import failed", str(exc))
             return
         QMessageBox.information(self, "Import report", self._format_import_report(report))
@@ -434,6 +435,7 @@ class LibraryPage(QWidget):
         )
         if not path:
             return
+        self.status_label.clear()
         output_path = Path(path)
         if not output_path.suffix:
             output_path = output_path.with_suffix(".csv" if "CSV" in selected_filter else ".txt")
@@ -444,7 +446,7 @@ class LibraryPage(QWidget):
     def _run_ui_action(self, action) -> None:
         try:
             action()
-        except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error) as exc:
             QMessageBox.warning(self, "Message library", str(exc))
 
     def _format_import_report(self, report: ImportReport) -> str:

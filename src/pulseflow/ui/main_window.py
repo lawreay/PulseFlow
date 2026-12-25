@@ -752,6 +752,22 @@ class MainWindow(QMainWindow):
         QPushButton#quiet-button:hover {
             background: #f2f4f7;
         }
+        QTabWidget::pane {
+            border: none;
+            background: transparent;
+        }
+        QTabBar::tab {
+            background: #e9edf2;
+            color: #475467;
+            border: 1px solid #d0d5dd;
+            padding: 8px 16px;
+            min-width: 90px;
+        }
+        QTabBar::tab:selected {
+            background: #ffffff;
+            color: #17202b;
+            border-bottom: 2px solid #386b9b;
+        }
         QComboBox, QSpinBox {
             background: #ffffff;
             border: 1px solid #cfd5dd;
