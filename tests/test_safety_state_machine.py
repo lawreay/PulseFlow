@@ -44,13 +44,13 @@ def test_failed_startup_verification_enters_terminal_error() -> None:
     assert machine.reason is SafetyReason.IDENTITY_MISMATCH
     with pytest.raises(RuntimeError, match="not ready"):
         machine.start()
-    prepared_again = machine.prepare(
-        target_available=True,
-        identity_matches=True,
-        environment_matches=True,
-        adapter_healthy=True,
-    )
-    assert prepared_again is False
+    with pytest.raises(RuntimeError, match="already been prepared or closed"):
+        machine.prepare(
+            target_available=True,
+            identity_matches=True,
+            environment_matches=True,
+            adapter_healthy=True,
+        )
 
 
 @pytest.mark.parametrize(
