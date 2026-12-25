@@ -8,9 +8,10 @@ PulseFlow is a Windows-first desktop application for managing reusable message l
 - Manage message categories and entries.
 - Import TXT/CSV messages, normalize them, and skip duplicates.
 - Export single-line messages to TXT; use CSV when messages contain embedded line breaks.
-- Configure scenarios that select messages from a chosen category.
-- Use sequential or seeded-random selection for repeatable test runs.
+- Configure scenarios with one or more ordered message categories.
+- Select messages sequentially or with seeded randomness across the combined category sequence.
 - Configure one-time and repeating event-count milestones with message content, enabled state, and priority.
+- Persist one-time milestone claims so repeated lookups and application restarts cannot trigger them again.
 - Run simulations against multiple independent local targets.
 - Verify target identity and pause safely on target/environment changes.
 - Keep a local activity log.
@@ -26,7 +27,7 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 
 ## Setup (Windows PowerShell)
     py -3.11 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
+    .\\.venv\\Scripts\\Activate.ps1
     python -m pip install --upgrade pip
     pip install -e ".[dev]"
     pytest
@@ -39,4 +40,4 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 - Development guide: CONTRIBUTING.md
 
 ## Current phase
-Phase 2 adds persisted scenario configuration, category binding, deterministic sequential/seeded-random message selection, and one-time/repeating milestones. Milestones carry message content, enabled state, and priority. The engine contains no UI or external posting behaviour.
+Phase 2 implements persisted scenario configuration, ordered multi-category selection, deterministic sequential/seeded-random message selection, and one-time/repeating milestones. One-time milestones are claimed transactionally and only returned once. Milestones carry message content, enabled state, and priority. The engine contains no UI or external posting behaviour.
