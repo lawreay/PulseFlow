@@ -30,9 +30,9 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - Milestone: named event-count rule with message content, enabled state, priority, and one-time or repeating behaviour.
 - EventCounter: monotonic in-memory count used by the engine; persisted run state belongs to a later phase.
 - TargetIdentity: immutable opaque identity for one simulator instance, including a unique instance ID and environment fingerprint.
-- ChatEvent: immutable, timestamped, target-bound event that is always marked simulated.
-- TargetAdapter: domain protocol for identifying, verifying, emitting to, reading state from, and stopping one target.
-- SimulationRun: a run bound to one target and scenario.
+- ChatEvent: immutable, timestamped, target-bound event that is always marked simulated. `event_number` is the simulated tick; `event_index` orders multiple chat events emitted on that tick.
+- TargetAdapter: domain protocol for identifying, verifying, starting, emitting to, reading state from, and stopping one target.
+- SimulationRunner: connects one scenario engine to one captured target identity; it emits due milestones by priority followed by the scenario-selected message.
 - SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
 
 ## Persistence
@@ -53,23 +53,26 @@ Higher priority milestone values are returned first. A milestone with a null rep
 
 Do not lowercase stored message content. Use a separate case-folded comparison key for duplicate detection. Import and export support UTF-8 text and CSV.
 
-## Scenario engine
+## Scenario engine and runner
 - A scenario selects from the combined message sequence of its ordered categories; messages within each category retain repository order.
 - Sequential selection maps event 1 to the first combined message and wraps after the final message.
 - Seeded-random selection derives a deterministic choice from the scenario seed and event number. It does not depend on prior calls or mutable random-generator state.
-- One-time milestones are claimed transactionally and returned at most once, including after restart.
+- The legacy milestone lookup claims one-time milestones transactionally when returned. The simulation runner instead lists due milestones without claiming them, then atomically claims each one immediately before its individual emission. A failed target verification does not consume later milestone claims.
 - Repeating milestones are due at the trigger event and each configured interval thereafter.
-- Due milestones are ordered by descending priority, then trigger event and creation order.
-- Disabled milestones are excluded from due results.
-- EventCounter advances only by positive integer increments.
-- The engine returns selections and due milestones; it does not emit messages or perform external side effects.
+- Due milestones are ordered by descending priority, then trigger event and creation order; disabled milestones are excluded.
+- Each runner tick selects the scenario message first, then resolves due milestones. This avoids claiming a one-time milestone if the scenario has no selectable messages.
+- Every due milestone is emitted in priority order before the normal scenario message. These events share the tick's event number and receive increasing event indexes, preserving every due milestone without inventing extra simulated ticks.
+- The runner captures target identity at construction and verifies it before start and immediately before every emitted event. Unknown or mismatched identity fails closed.
+- EventCounter advances once per runner tick, not once per chat event.
+- A tick advances the counter only after all its events are recorded. If target verification or event emission fails after a tick begins emitting, that in-memory runner becomes terminal rather than replaying a partially emitted tick; restart/recovery is deferred to persisted run state.
+- The runner is in-memory and single-target in this slice. Persisted run state, manager-level isolation, and recovery after process interruption are future work.
 
 ## Local simulator adapter
 - `TargetAdapter` is a domain-level protocol. Orchestration code must not depend on `LocalSimulatorAdapter` directly.
 - Every local simulator receives a unique opaque target ID and instance ID. Its environment fingerprint is a SHA-256 digest of the simulator configuration, so equivalent configurations share a fingerprint while configuration changes produce a different value. No host secrets or platform credentials are collected.
 - The initial state is READY. Starting is explicit; STOPPED is terminal for that instance.
 - `ChatEvent` is immutable, timezone-aware, bound to one target, and always has `simulated=True`.
-- The adapter accepts events only while RUNNING, only for its own target ID, and only with strictly increasing event numbers.
+- The adapter accepts events only while RUNNING, only for its own target ID, and in strictly increasing (event_number, event_index) order.
 - Stopping prevents further events but preserves the in-memory event history for inspection.
 - The adapter is deliberately in-memory in this slice. Durable per-target history and multi-target orchestration are separate Phase 3 work.
 

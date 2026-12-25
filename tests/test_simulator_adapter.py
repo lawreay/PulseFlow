@@ -10,10 +10,11 @@ from pulseflow.domain.ports import TargetAdapter
 from pulseflow.domain.simulation import ChatEvent, SimulatedEventKind, SimulatorStatus
 
 
-def make_event(adapter: LocalSimulatorAdapter, number: int = 1) -> ChatEvent:
+def make_event(adapter: LocalSimulatorAdapter, number: int = 1, index: int = 1) -> ChatEvent:
     return ChatEvent(
         target_id=adapter.identify().target_id,
         event_number=number,
+        event_index=index,
         sender="Test user",
         message="This is a simulated message",
     )
@@ -62,6 +63,21 @@ def test_event_is_bound_to_exact_target_and_numbers_increase() -> None:
         first.emit_simulated_event(make_event(first, 1))
 
 
+def test_simulator_allows_multiple_events_for_one_simulated_count_in_order() -> None:
+    adapter = LocalSimulatorAdapter()
+    adapter.start()
+
+    first = adapter.emit_simulated_event(make_event(adapter, 1, 1))
+    second = adapter.emit_simulated_event(make_event(adapter, 1, 2))
+    third = adapter.emit_simulated_event(make_event(adapter, 2, 1))
+
+    assert adapter.events == (first, second, third)
+    with pytest.raises(ValueError, match="monotonically"):
+        adapter.emit_simulated_event(make_event(adapter, 1, 3))
+    with pytest.raises(ValueError, match="monotonically"):
+        adapter.emit_simulated_event(make_event(adapter, 2, 1))
+
+
 def test_stop_preserves_history_and_prevents_more_events() -> None:
     adapter = LocalSimulatorAdapter()
     adapter.start()
@@ -100,6 +116,8 @@ def test_chat_event_rejects_invalid_values() -> None:
         ChatEvent(target_id, 0, "User", "Message")
     with pytest.raises(ValueError, match="positive integer"):
         ChatEvent(target_id, "1", "User", "Message")
+    with pytest.raises(ValueError, match="positive integer"):
+        ChatEvent(target_id, 1, "User", "Message", event_index=0)
     with pytest.raises(ValueError, match="Sender"):
         ChatEvent(target_id, 1, " ", "Message")
     with pytest.raises(ValueError, match="Message"):

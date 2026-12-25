@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+import pytest
+
+from pulseflow.adapters.simulator import LocalSimulatorAdapter
+from pulseflow.domain.simulation import SimulatedEventKind, SimulatorStatus
+from pulseflow.persistence.database import Database
+from pulseflow.repositories.library_repository import LibraryRepository
+from pulseflow.repositories.scenario_repository import ScenarioRepository
+from pulseflow.services.scenario_engine import EventCounter, ScenarioEngine
+from pulseflow.services.simulation_runner import SimulationRunner
+
+
+@pytest.fixture
+def setup(tmp_path):
+    database = Database(tmp_path / "runner.db")
+    library = LibraryRepository(database)
+    category_id = library.create_category("Messages")
+    library.add_message(category_id, "Scenario message one")
+    library.add_message(category_id, "Scenario message two")
+    scenarios = ScenarioRepository(database)
+    scenario_id = scenarios.create_scenario("Runner scenario", category_id)
+    engine = ScenarioEngine(scenarios, library)
+    return library, scenarios, scenario_id, engine
+
+
+def test_runner_emits_scenario_messages_in_order(setup):
+    _, _, scenario_id, engine = setup
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+
+    runner.start()
+    first = runner.emit_next()
+    second = runner.emit_next()
+
+    assert [event.message for event in first] == ["Scenario message one"]
+    assert [event.message for event in second] == ["Scenario message two"]
+    assert [event.event_number for event in (*first, *second)] == [1, 2]
+    assert all(event.kind is SimulatedEventKind.MESSAGE for event in (*first, *second))
+    assert all(event.simulated for event in target.events)
+
+
+def test_due_milestones_are_emitted_before_scenario_message_in_priority_order(setup):
+    _, scenarios, scenario_id, engine = setup
+    scenarios.add_milestone(scenario_id, "Low", 1, message="Low priority", priority=1)
+    scenarios.add_milestone(
+        scenario_id, "Disabled", 1, message="Disabled", enabled=False, priority=99
+    )
+    scenarios.add_milestone(scenario_id, "High", 1, message="High priority", priority=10)
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+
+    runner.start()
+    events = runner.emit_next()
+
+    assert [event.message for event in events] == [
+        "High priority",
+        "Low priority",
+        "Scenario message one",
+    ]
+    assert [event.kind for event in events] == [
+        SimulatedEventKind.MILESTONE,
+        SimulatedEventKind.MILESTONE,
+        SimulatedEventKind.MESSAGE,
+    ]
+    assert [event.event_index for event in events] == [1, 2, 3]
+    assert {event.event_number for event in events} == {1}
+
+
+def test_one_time_and_repeating_milestones_flow_through_runner(setup):
+    _, scenarios, scenario_id, engine = setup
+    scenarios.add_milestone(scenario_id, "Once", 1, message="Only once")
+    scenarios.add_milestone(scenario_id, "Repeat", 1, repeat_every=2, message="Every two")
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+
+    runner.start()
+    first = runner.emit_next()
+    second = runner.emit_next()
+    third = runner.emit_next()
+
+    assert [event.message for event in first] == [
+        "Only once",
+        "Every two",
+        "Scenario message one",
+    ]
+    assert [event.message for event in second] == ["Scenario message two"]
+    assert [event.message for event in third] == ["Every two", "Scenario message one"]
+
+
+def test_runner_fails_closed_on_identity_mismatch_before_emitting(setup):
+    _, _, scenario_id, engine = setup
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+    runner.start()
+    target._identity = LocalSimulatorAdapter("Different environment").identify()
+
+    with pytest.raises(RuntimeError, match="identity verification failed"):
+        runner.emit_next()
+    assert target.events == ()
+
+
+def test_runner_requires_explicit_start_and_stop_is_terminal(setup):
+    _, _, scenario_id, engine = setup
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+
+    with pytest.raises(RuntimeError, match="not running"):
+        runner.emit_next()
+    runner.start()
+    runner.stop()
+
+    assert target.current_state() is SimulatorStatus.STOPPED
+    with pytest.raises(RuntimeError, match="not running"):
+        runner.emit_next()
+    with pytest.raises(RuntimeError, match="stopped"):
+        runner.start()
+
+
+def test_runner_does_not_claim_milestone_when_scenario_has_no_messages(setup):
+    _, scenarios, scenario_id, engine = setup
+    category_id = scenarios.list_category_ids(scenario_id)[0]
+    library = LibraryRepository(scenarios.database)
+    library.clean_category(category_id)
+    scenarios.add_milestone(scenario_id, "Must remain due", 1)
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+    runner.start()
+
+    with pytest.raises(ValueError, match="no messages"):
+        runner.emit_next()
+    assert scenarios.milestones_for_event(scenario_id, 1)[0]["name"] == "Must remain due"
+    assert target.events == ()
+
+
+def test_runner_uses_injected_counter_and_rejects_invalid_configuration(setup):
+    _, _, scenario_id, engine = setup
+    target = LocalSimulatorAdapter()
+    counter = EventCounter(initial=4)
+    runner = SimulationRunner(engine, target, scenario_id, sender=" QA ", counter=counter)
+
+    assert runner.sender == "QA"
+    assert runner.counter is counter
+    with pytest.raises(ValueError, match="Scenario ID"):
+        SimulationRunner(engine, target, 0)
+    with pytest.raises(ValueError, match="Sender"):
+        SimulationRunner(engine, target, scenario_id, sender=" ")
+    runner.start()
+    events = runner.emit_next()
+    assert events[0].event_number == 5
+
+
+def test_runner_checks_target_identity_before_each_event(setup):
+    _, scenarios, scenario_id, engine = setup
+    scenarios.add_milestone(scenario_id, "First", 1, message="First milestone")
+    scenarios.add_milestone(scenario_id, "Second", 1, message="Second milestone")
+    target = LocalSimulatorAdapter()
+    original_emit = target.emit_simulated_event
+    calls = 0
+
+    def change_identity_after_first(event):
+        nonlocal calls
+        calls += 1
+        result = original_emit(event)
+        if calls == 1:
+            target._identity = LocalSimulatorAdapter("Changed").identify()
+        return result
+
+    target.emit_simulated_event = change_identity_after_first
+    runner = SimulationRunner(engine, target, scenario_id)
+    runner.start()
+
+    with pytest.raises(RuntimeError, match="identity verification failed"):
+        runner.emit_next()
+    assert len(target.events) == 1
+    assert target.events[0].message == "First milestone"
+    assert runner.counter.value == 0
+    remaining = scenarios.milestones_for_event(scenario_id, 1)
+    assert [milestone["name"] for milestone in remaining] == ["Second"]
+
+    with pytest.raises(RuntimeError, match="terminal after a failed tick"):
+        runner.emit_next()
+    assert len(target.events) == 1
+    assert runner.counter.value == 0

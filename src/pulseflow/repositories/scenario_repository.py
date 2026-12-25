@@ -243,6 +243,49 @@ class ScenarioRepository:
                 ).fetchall()
             ]
 
+    def due_milestones_for_event(
+        self, scenario_id: int, event_number: int
+    ) -> list[dict[str, object]]:
+        """List due milestones without claiming one-time milestones prematurely."""
+        with self.database.transaction() as db:
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
+            if scenario is None:
+                raise KeyError("Scenario not found")
+            rows = db.execute(
+                "SELECT m.id, m.scenario_id, m.name, m.message, m.trigger_at, "
+                "m.repeat_every, m.enabled, m.priority FROM milestones m "
+                "WHERE m.scenario_id = ? AND m.enabled = 1 AND ("
+                "(m.repeat_every IS NULL AND m.trigger_at = ? AND NOT EXISTS ("
+                "SELECT 1 FROM milestone_firings f WHERE f.milestone_id = m.id)) "
+                "OR (m.repeat_every IS NOT NULL AND m.trigger_at <= ? "
+                "AND (? - m.trigger_at) % m.repeat_every = 0)) "
+                "ORDER BY m.priority DESC, m.trigger_at, m.id",
+                (scenario_id, event_number, event_number, event_number),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def claim_milestone(self, milestone_id: int, event_number: int) -> bool:
+        """Atomically claim a due one-time milestone immediately before emission."""
+        with self.database.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
+            milestone = db.execute(
+                "SELECT trigger_at, repeat_every, enabled FROM milestones WHERE id = ?",
+                (milestone_id,),
+            ).fetchone()
+            if milestone is None:
+                raise KeyError("Milestone not found")
+            if (
+                not milestone["enabled"]
+                or milestone["repeat_every"] is not None
+                or int(milestone["trigger_at"]) != event_number
+            ):
+                return False
+            cursor = db.execute(
+                "INSERT OR IGNORE INTO milestone_firings(milestone_id, event_number) VALUES (?, ?)",
+                (milestone_id, event_number),
+            )
+            return cursor.rowcount == 1
+
     def milestones_for_event(self, scenario_id: int, event_number: int) -> list[dict[str, object]]:
         """Return due milestones and atomically claim one-time milestones."""
         with self.database.transaction() as db:

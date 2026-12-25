@@ -33,11 +33,11 @@
 - [ ] Built-in chat simulator
   - [x] Immutable simulated chat-event model and adapter contract
   - [x] In-memory local simulator with explicit start/stop lifecycle
-  - [ ] Connect scenario selection and milestones to simulator events
+  - [x] Connect scenario selection and milestones to simulator events
 - [ ] Independent target instances
 - [ ] Target identity and environment fingerprint
   - [x] Unique opaque simulator identity and fail-closed identity verification
-  - [ ] Manager-level identity/environment re-verification before each event
+  - [x] Re-verify the captured target identity before every emitted event
 - [ ] Per-target event history
 - [ ] Multi-target integration tests
 
