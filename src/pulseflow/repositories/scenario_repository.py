@@ -236,9 +236,11 @@ class ScenarioRepository:
             return [
                 dict(row)
                 for row in db.execute(
-                    "SELECT id, scenario_id, name, message, trigger_at, repeat_every, "
-                    "enabled, priority FROM milestones WHERE scenario_id = ? "
-                    "ORDER BY priority DESC, trigger_at, id",
+                    "SELECT m.id, m.scenario_id, m.name, m.message, m.trigger_at, "
+                    "m.repeat_every, m.enabled, m.priority, EXISTS(SELECT 1 "
+                    "FROM milestone_firings f WHERE f.milestone_id = m.id) AS fired "
+                    "FROM milestones m WHERE m.scenario_id = ? "
+                    "ORDER BY m.priority DESC, m.trigger_at, m.id",
                     (scenario_id,),
                 ).fetchall()
             ]
