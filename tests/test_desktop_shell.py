@@ -1,13 +1,9 @@
 from __future__ import annotations
 
-import os
 import time
 
-import pytest
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtWidgets import QMessageBox
 
 from pulseflow.app.container import build_application_services
 from pulseflow.domain.simulation import SimulatorStatus
@@ -23,12 +19,6 @@ def wait_until(predicate, timeout_ms: int = 3000) -> bool:
     return predicate()
 
 
-@pytest.fixture(scope="module")
-def qapp():
-    application = QApplication.instance() or QApplication([])
-    yield application
-
-
 def test_desktop_shell_loads_scenarios_and_manages_targets(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Smoke tests")
@@ -39,6 +29,8 @@ def test_desktop_shell_loads_scenarios_and_manages_targets(tmp_path, qapp) -> No
     assert window.scenario_combo.count() == 1
     assert window.selected_scenario_id == scenario_id
     assert window.target_list.count() == 0
+    assert window.workspace_tabs.count() == 2
+    assert window.workspace_tabs.tabText(1) == "Message library"
 
     target_id = window.add_target("QA target")
 

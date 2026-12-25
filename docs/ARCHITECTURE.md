@@ -103,7 +103,7 @@ The V1 adapter is the built-in simulator. It exposes an immutable events snapsho
 
 ## Desktop application composition and UI
 - `ApplicationServices` is the composition root for the local SQLite database, repositories, target manager, event history, and safety coordinator. Startup performs no background work.
-- `MainWindow` owns target creation/removal, scenario selection, simulation controls, and persisted event history. Each active target runs in its own `QThread` through `SimulationWorker`; UI commands are queued to that worker.
+- `MainWindow` owns target creation/removal, scenario selection, simulation controls, and persisted event history. `LibraryPage` manages categories, messages, and TXT/CSV import/export. Each active target runs in its own `QThread` through `SimulationWorker`; UI commands are queued to that worker.
 - The application database lives in the current user's local application-data directory; tests inject a temporary directory. The worker uses a Qt timer rather than a blocking sleep loop, and the GUI never runs scenario ticks synchronously.
 
 ## Concurrency
