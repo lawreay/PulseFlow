@@ -51,9 +51,12 @@ def test_scenario_page_requires_categories_and_prevents_duplicate_bindings(tmp_p
     page.add_category_to_scenario(category_id)
     assert page.add_category_to_scenario(category_id) is False
     assert page.selected_category_ids == [category_id]
+    assert page.save_scenario_button.isEnabled() is False
     with pytest.raises(ValueError, match="must contain a message"):
         page.save_current_scenario("Empty category scenario")
     services.library.add_message(category_id, "Now populated")
+    page._refresh_controls()
+    assert page.save_scenario_button.isEnabled() is True
     page.close()
 
 

@@ -399,6 +399,10 @@ class ScenarioPage(QWidget):
         has_category = self.category_combo.currentData() is not None
         selected_row = self.category_list.currentRow()
         category_count = self.category_list.count()
+        has_messages = any(
+            self.services.library.list_messages(category_id)
+            for category_id in self.selected_category_ids
+        )
         editable = not self._locked
         self.scenario_count_label.setText(str(self.scenario_list.count()))
         self.name_edit.setEnabled(editable)
@@ -419,7 +423,7 @@ class ScenarioPage(QWidget):
             editable and 0 <= selected_row < category_count - 1
         )
         self.save_scenario_button.setEnabled(
-            editable and bool(self.name_edit.text().strip()) and category_count > 0
+            editable and bool(self.name_edit.text().strip()) and category_count > 0 and has_messages
         )
 
     def _require_unlocked(self) -> None:
