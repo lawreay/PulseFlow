@@ -80,7 +80,6 @@ def test_scenario_page_locks_configuration_while_simulation_is_active(tmp_path, 
     page.close()
 
 
-
 def test_scenario_page_preserves_unsaved_draft_when_categories_change(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     first_category = services.library.create_category("Draft category")

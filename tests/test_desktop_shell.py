@@ -181,7 +181,6 @@ def test_dashboard_can_retry_failed_emergency_stop(tmp_path, qapp) -> None:
     window.close()
 
 
-
 def test_dashboard_disables_start_when_scenario_has_no_messages(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Empty category")

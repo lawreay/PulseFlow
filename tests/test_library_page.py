@@ -77,7 +77,6 @@ def test_library_page_keeps_multiline_messages_in_csv(tmp_path, qapp) -> None:
     page.close()
 
 
-
 def test_library_page_locks_mutations_while_a_simulation_is_active(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     page = LibraryPage(services)

@@ -52,9 +52,7 @@ class ScenarioPage(QWidget):
 
     def refresh(self, selected_scenario_id: int | None = None) -> None:
         previous_id = (
-            selected_scenario_id
-            if selected_scenario_id is not None
-            else self.selected_scenario_id
+            selected_scenario_id if selected_scenario_id is not None else self.selected_scenario_id
         )
         self._refresh_category_options()
         self.scenario_list.clear()
@@ -89,8 +87,7 @@ class ScenarioPage(QWidget):
 
         self._refresh_category_options()
         categories = {
-            int(row["id"]): str(row["name"])
-            for row in self.services.library.list_categories()
+            int(row["id"]): str(row["name"]) for row in self.services.library.list_categories()
         }
         self.category_list.blockSignals(True)
         self.category_list.clear()
@@ -150,11 +147,7 @@ class ScenarioPage(QWidget):
 
     def add_category_to_scenario(self, category_id: int | None = None) -> bool:
         self._require_unlocked()
-        selected_id = (
-            category_id
-            if category_id is not None
-            else self.category_combo.currentData()
-        )
+        selected_id = category_id if category_id is not None else self.category_combo.currentData()
         if selected_id is None:
             raise ValueError("Choose a category to add")
         selected_id = int(selected_id)
@@ -303,8 +296,7 @@ class ScenarioPage(QWidget):
         self.seed_spin.setValue(int(scenario["seed"]))
         self.category_list.clear()
         categories = {
-            int(row["id"]): str(row["name"])
-            for row in self.services.library.list_categories()
+            int(row["id"]): str(row["name"]) for row in self.services.library.list_categories()
         }
         for category_id in scenario["category_ids"]:
             if int(category_id) not in categories:
@@ -481,9 +473,7 @@ class ScenarioPage(QWidget):
         )
         self.new_scenario_button.setEnabled(editable)
         self.delete_scenario_button.setEnabled(editable and has_scenario)
-        category_already_selected = (
-            self.category_combo.currentData() in self.selected_category_ids
-        )
+        category_already_selected = self.category_combo.currentData() in self.selected_category_ids
         self.add_category_button.setEnabled(
             editable and has_category and not category_already_selected
         )
