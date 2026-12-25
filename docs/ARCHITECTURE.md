@@ -64,10 +64,10 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - Due milestones are ordered by descending priority, then trigger event and creation order; disabled milestones are excluded.
 - Each runner tick selects the scenario message first, then resolves due milestones. This avoids claiming a one-time milestone if the scenario has no selectable messages.
 - Every due milestone is emitted in priority order before the normal scenario message. These events share the tick's event number and receive increasing event indexes, preserving every due milestone without inventing extra simulated ticks.
-- The runner captures target identity at construction and verifies it before start and immediately before every emitted event. Unknown or mismatched identity fails closed.
-- EventCounter advances once per runner tick, not once per chat event.
+- The runner captures target identity at construction and verifies it before start and immediately before every emitted event. Unknown or mismatched identity pauses the run; after conditions clear, an explicit resume continues the pending tick without replaying prior events.
+- EventCounter advances once per completed runner tick, not once per chat event. If a safety pause interrupts a multi-event tick, the remaining events stay pending and resume at their original event indexes.
 - A tick advances the counter only after all its events are recorded. If target verification or event emission fails after a tick begins emitting, that in-memory runner becomes terminal rather than replaying a partially emitted tick; restart/recovery is deferred to persisted run state.
-- The runner remains single-target per instance. When an EventHistoryRepository is injected, every successfully emitted event is immediately appended to durable SQLite history. If persistence fails after the in-memory simulator accepts an event, the runner becomes terminal and the database may be missing that final event; transactional recovery/outbox handling is deferred.
+- The runner remains single-target per instance and may register with the global SafetyCoordinator. When an EventHistoryRepository is injected, every successfully emitted event is immediately appended to durable SQLite history. If persistence fails after the in-memory simulator accepts an event, the runner becomes terminal and the database may be missing that final event; transactional recovery/outbox handling is deferred.
 
 ## Local simulator adapter
 - `TargetAdapter` is a domain-level protocol. Orchestration code must not depend on `LocalSimulatorAdapter` directly.
