@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import time
 
 import pytest
 from PySide6.QtTest import QTest
@@ -11,6 +12,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from pulseflow.app.container import build_application_services
 from pulseflow.domain.simulation import SimulatorStatus
 from pulseflow.ui.main_window import MainWindow
+
+
+def wait_until(predicate, timeout_ms: int = 3000) -> bool:
+    deadline = time.monotonic() + timeout_ms / 1000
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        QTest.qWait(20)
+    return predicate()
 
 
 @pytest.fixture(scope="module")
@@ -87,23 +97,24 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     target_id = window.add_target("Live target")
 
     window.start_button.click()
-    QTest.qWait(120)
-    assert services.event_history.count_for_target(target_id) > 0
-    assert window.pause_button.isEnabled()
+    assert wait_until(
+        lambda: services.event_history.count_for_target(target_id) > 0
+        and window.pause_button.isEnabled()
+    ), f"worker did not emit: {window._safety_states.get(target_id)}"
 
     window.pause_button.click()
-    QTest.qWait(60)
-    assert window._safety_states[target_id][0] == "paused"
+    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused")
     assert window.resume_button.isEnabled()
 
     window.resume_button.click()
-    QTest.qWait(60)
-    assert window._safety_states[target_id][0] == "running"
+    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "running")
 
     window.stop_button.click()
-    QTest.qWait(200)
-    assert services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
-    assert target_id not in window._workers
+    assert wait_until(
+        lambda: services.targets.get_target(target_id).current_state()
+        is SimulatorStatus.STOPPED
+        and target_id not in window._workers
+    )
     window.close()
 
 
@@ -120,14 +131,15 @@ def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
     target_id = window.add_target("Emergency target")
 
     window.start_button.click()
-    QTest.qWait(80)
-    assert services.event_history.count_for_target(target_id) > 0
+    assert wait_until(lambda: services.event_history.count_for_target(target_id) > 0)
     window.emergency_stop_button.click()
-    QTest.qWait(200)
 
     assert services.safety.emergency_stopped is True
-    assert services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
-    assert target_id not in window._workers
+    assert wait_until(
+        lambda: services.targets.get_target(target_id).current_state()
+        is SimulatorStatus.STOPPED
+        and target_id not in window._workers
+    )
     assert window.reset_emergency_button.isEnabled()
 
     window.reset_emergency_button.click()
