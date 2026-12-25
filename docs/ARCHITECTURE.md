@@ -39,7 +39,7 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 ## Persistence
 SQLite is the V1 database. Connections enable foreign keys and a bounded busy timeout. Use parameterized queries, transactions, and explicit schema migrations. Enforce category-name uniqueness case-insensitively and message uniqueness per category using normalized comparison keys. Stored message content preserves original casing, punctuation, and emoji after outer whitespace is trimmed.
 
-Phase 1 tables: categories, messages, schema_migrations. Phase 2 migrations 2 and 3 add scenarios and milestones plus milestone message content, enabled state, and integer priority. Migration 4 adds ordered scenario_categories associations and milestone_firings. Existing scenarios are backfilled with their original category as position zero, preserving compatibility with existing databases and callers. Scenarios are uniquely named case-insensitively; category associations are unique per scenario and ordered by position. Deleting a category cascades to its scenarios when it is the legacy primary category, and removes secondary associations when it is not. Deleting a scenario cascades to its milestones and firing records.
+Phase 1 tables: categories, messages, schema_migrations. Phase 2 migrations 2 and 3 add scenarios and milestones plus milestone message content, enabled state, and integer priority. Migration 4 adds ordered scenario_categories associations and milestone_firings. Migration 5 adds target-scoped simulated event history with immutable event IDs and unique per-target event ordering. Existing scenarios are backfilled with their original category as position zero, preserving compatibility with existing databases and callers. Scenarios are uniquely named case-insensitively; category associations are unique per scenario and ordered by position. Deleting a category cascades to its scenarios when it is the legacy primary category, and removes secondary associations when it is not. Deleting a scenario cascades to its milestones and firing records.
 
 Higher priority milestone values are returned first. A milestone with a null repeat interval is one-time: the repository atomically inserts its milestone ID into milestone_firings before returning it. The primary key makes concurrent or repeated lookups idempotent, so a one-time milestone is returned at most once across application restarts. A positive repeat interval fires at the trigger and each interval thereafter. Disabled milestones are never returned as due. Repeating milestones are evaluated for each event number; run-specific repeat history belongs to persisted simulation-run state in a later phase. Never store platform passwords, cookies, or session tokens.
 
@@ -66,7 +66,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - The runner captures target identity at construction and verifies it before start and immediately before every emitted event. Unknown or mismatched identity fails closed.
 - EventCounter advances once per runner tick, not once per chat event.
 - A tick advances the counter only after all its events are recorded. If target verification or event emission fails after a tick begins emitting, that in-memory runner becomes terminal rather than replaying a partially emitted tick; restart/recovery is deferred to persisted run state.
-- The runner is in-memory and single-target in this slice. Persisted run state, manager-level isolation, and recovery after process interruption are future work.
+- The runner remains single-target per instance. When an EventHistoryRepository is injected, every successfully emitted event is immediately appended to durable SQLite history. If persistence fails after the in-memory simulator accepts an event, the runner becomes terminal and the database may be missing that final event; transactional recovery/outbox handling is deferred.
 
 ## Local simulator adapter
 - `TargetAdapter` is a domain-level protocol. Orchestration code must not depend on `LocalSimulatorAdapter` directly.
@@ -75,10 +75,10 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - `ChatEvent` is immutable, timezone-aware, bound to one target, and always has `simulated=True`.
 - The adapter accepts events only while RUNNING, only for its own target ID, and in strictly increasing (event_number, event_index) order.
 - Stopping prevents further events but preserves the in-memory event history for inspection.
-- The adapter is deliberately in-memory in this slice. Durable per-target history and multi-target orchestration are separate Phase 3 work.
+- The adapter retains an in-memory event snapshot for the live session. Durable history is written through EventHistoryRepository, keyed by target ID, and survives target removal and application restart.
 
 ## Target adapter contract
-The V1 adapter is the built-in simulator. It exposes an immutable events snapshot plus identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
+The V1 adapter is the built-in simulator. It exposes an immutable events snapshot plus identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). EventHistoryRepository persists emitted events and returns each target's history ordered by event number and index. No generic public-web posting adapter is part of this product.
 
 ## Safety invariants
 - No event is emitted unless target verification succeeds immediately beforehand.

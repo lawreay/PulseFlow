@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pulseflow.domain.ports import TargetAdapter
 from pulseflow.domain.simulation import ChatEvent, SimulatedEventKind, SimulatorStatus
+from pulseflow.repositories.event_history_repository import EventHistoryRepository
 from pulseflow.services.scenario_engine import EventCounter, ScenarioEngine
 
 
@@ -17,6 +18,7 @@ class SimulationRunner:
         scenario_id: int,
         sender: str = "Simulated participant",
         counter: EventCounter | None = None,
+        event_history: EventHistoryRepository | None = None,
     ) -> None:
         if isinstance(scenario_id, bool) or not isinstance(scenario_id, int) or scenario_id <= 0:
             raise ValueError("Scenario ID must be a positive integer")
@@ -27,6 +29,7 @@ class SimulationRunner:
         self.scenario_id = scenario_id
         self.sender = sender.strip()
         self.counter = counter or EventCounter()
+        self.event_history = event_history
         self._expected_identity = target.identify()
         self._started = False
         self._failed = False
@@ -79,7 +82,7 @@ class SimulationRunner:
                     message=str(milestone["message"]),
                     kind=SimulatedEventKind.MILESTONE,
                 )
-                emitted.append(self.target.emit_simulated_event(event))
+                emitted.append(self._emit_and_record(event))
                 event_index += 1
 
             self._require_running_target()
@@ -91,7 +94,7 @@ class SimulationRunner:
                 message=str(selected_message["content"]),
                 kind=SimulatedEventKind.MESSAGE,
             )
-            emitted.append(self.target.emit_simulated_event(scenario_event))
+            emitted.append(self._emit_and_record(scenario_event))
         except Exception:
             # Partial output cannot be safely replayed by this in-memory runner.
             self._failed = True
@@ -105,6 +108,12 @@ class SimulationRunner:
         """Stop this run's target; stopped simulator instances cannot be restarted."""
         self.target.stop()
         self._started = False
+
+    def _emit_and_record(self, event: ChatEvent) -> ChatEvent:
+        emitted = self.target.emit_simulated_event(event)
+        if self.event_history is not None:
+            self.event_history.record_event(emitted)
+        return emitted
 
     def _verify_target(self) -> None:
         if not self.target.verify(self._expected_identity):

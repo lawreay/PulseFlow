@@ -39,7 +39,9 @@
 - [x] Target identity and environment fingerprint
   - [x] Unique opaque simulator identity and fail-closed identity verification
   - [x] Re-verify the captured target identity before every emitted event
-- [ ] Per-target event history
+- [x] Per-target event history
+  - [x] Persist simulated events in SQLite by target ID and event/index order
+  - [x] Verify history survives database reopen and target removal
 - [x] Multi-target isolation and lifecycle integration tests
 
 ## Phase 4 — Safety and desktop experience
