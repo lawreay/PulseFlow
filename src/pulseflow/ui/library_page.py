@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import sqlite3
 from pathlib import Path
 
@@ -421,7 +422,7 @@ class LibraryPage(QWidget):
             return
         try:
             report = self.import_file(path)
-        except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
+        except (OSError, ValueError, KeyError, sqlite3.Error, csv.Error) as exc:
             QMessageBox.warning(self, "Import failed", str(exc))
             return
         QMessageBox.information(self, "Import report", self._format_import_report(report))
@@ -446,7 +447,7 @@ class LibraryPage(QWidget):
     def _run_ui_action(self, action) -> None:
         try:
             action()
-        except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error) as exc:
+        except (OSError, ValueError, KeyError, RuntimeError, sqlite3.Error, csv.Error) as exc:
             QMessageBox.warning(self, "Message library", str(exc))
 
     def _format_import_report(self, report: ImportReport) -> str:
