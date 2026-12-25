@@ -99,7 +99,11 @@ class ManagedTarget:
             raise ValueError("Managed target display name cannot be empty")
         if not isinstance(self.status, SimulatorStatus):
             raise ValueError("Managed target status is invalid")
-        if isinstance(self.event_count, bool) or not isinstance(self.event_count, int) or self.event_count < 0:
+        if (
+            isinstance(self.event_count, bool)
+            or not isinstance(self.event_count, int)
+            or self.event_count < 0
+        ):
             raise ValueError("Managed target event count must be a non-negative integer")
         if not isinstance(self.identity_verified, bool):
             raise ValueError("Managed target identity verification flag must be boolean")
