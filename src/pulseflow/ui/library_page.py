@@ -59,9 +59,7 @@ class LibraryPage(QWidget):
         self.category_list.clear()
         selected_item: QListWidgetItem | None = None
         for category in self.services.library.list_categories():
-            item = QListWidgetItem(
-                f"{category['name']}  ·  {category['message_count']} messages"
-            )
+            item = QListWidgetItem(f"{category['name']}  ·  {category['message_count']} messages")
             item.setData(Qt.ItemDataRole.UserRole, int(category["id"]))
             item.setSizeHint(QSize(0, 42))
             self.category_list.addItem(item)

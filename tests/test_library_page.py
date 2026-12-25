@@ -53,9 +53,7 @@ def test_library_page_imports_and_exports_txt_and_csv(tmp_path, qapp) -> None:
     page.export_file(exported)
     second_category_id = page.add_category("CSV round trip")
     page.import_file(exported)
-    assert [
-        item["content"] for item in services.library.list_messages(second_category_id)
-    ] == [
+    assert [item["content"] for item in services.library.list_messages(second_category_id)] == [
         "One",
         "Two",
     ]
