@@ -26,13 +26,18 @@
 - [x] Milestone message content, enabled state, and priority
 - [x] Deterministic event counter
 - [x] Scenario and migration regression tests
-- [ ] Final CI and review approval
-- [ ] Merge Phase 2
+- [x] Final CI and review approval
+- [x] Merge Phase 2
 
 ## Phase 3 — Local simulator and multi-target manager
 - [ ] Built-in chat simulator
+  - [x] Immutable simulated chat-event model and adapter contract
+  - [x] In-memory local simulator with explicit start/stop lifecycle
+  - [ ] Connect scenario selection and milestones to simulator events
 - [ ] Independent target instances
 - [ ] Target identity and environment fingerprint
+  - [x] Unique opaque simulator identity and fail-closed identity verification
+  - [ ] Manager-level identity/environment re-verification before each event
 - [ ] Per-target event history
 - [ ] Multi-target integration tests
 

@@ -1,0 +1,71 @@
+"""Domain models for isolated, local chat simulations."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import StrEnum
+from uuid import uuid4
+
+
+class SimulatedEventKind(StrEnum):
+    """Kinds of events supported by the built-in chat simulator."""
+
+    MESSAGE = "message"
+    MILESTONE = "milestone"
+
+
+class SimulatorStatus(StrEnum):
+    """Lifecycle status exposed by a local simulator instance."""
+
+    READY = "ready"
+    RUNNING = "running"
+    STOPPED = "stopped"
+
+
+@dataclass(frozen=True, slots=True)
+class TargetIdentity:
+    """Opaque identity for one simulator instance, not a host-machine fingerprint."""
+
+    target_id: str
+    instance_id: str
+    environment_fingerprint: str
+    adapter_name: str = "local-simulator"
+
+    def __post_init__(self) -> None:
+        for name in ("target_id", "instance_id", "environment_fingerprint", "adapter_name"):
+            value = getattr(self, name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name.replace('_', ' ').capitalize()} cannot be empty")
+
+
+@dataclass(frozen=True, slots=True)
+class ChatEvent:
+    """An immutable event displayed by a local simulator; never a public post."""
+
+    target_id: str
+    event_number: int
+    sender: str
+    message: str
+    kind: SimulatedEventKind = SimulatedEventKind.MESSAGE
+    event_id: str = field(default_factory=lambda: str(uuid4()))
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    simulated: bool = field(default=True, init=False)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.target_id, str) or not self.target_id.strip():
+            raise ValueError("Target ID cannot be empty")
+        if (
+            isinstance(self.event_number, bool)
+            or not isinstance(self.event_number, int)
+            or self.event_number <= 0
+        ):
+            raise ValueError("Event number must be a positive integer")
+        if not isinstance(self.sender, str) or not self.sender.strip():
+            raise ValueError("Sender cannot be empty")
+        if not isinstance(self.message, str) or not self.message.strip():
+            raise ValueError("Message cannot be empty")
+        if not isinstance(self.kind, SimulatedEventKind):
+            raise ValueError("Unsupported simulated event kind")
+        if self.occurred_at.tzinfo is None or self.occurred_at.utcoffset() is None:
+            raise ValueError("Event timestamp must be timezone-aware")

@@ -2,7 +2,7 @@
 
 PulseFlow is a Windows-first desktop application for managing reusable message libraries and running controlled chat simulations in software environments owned or operated by the user.
 
-> Development status: Phase 2 — scenario and milestone engine.
+> Development status: Phase 3 — local simulator and multi-target manager.
 
 ## Version 1 scope
 - Manage message categories and entries.
@@ -12,7 +12,7 @@ PulseFlow is a Windows-first desktop application for managing reusable message l
 - Select messages sequentially or with seeded randomness across the combined category sequence.
 - Configure one-time and repeating event-count milestones with message content, enabled state, and priority.
 - Persist one-time milestone claims so repeated lookups and application restarts cannot trigger them again.
-- Run simulations against multiple independent local targets.
+- Simulate chat events in isolated local targets, with each event visibly and structurally marked as simulated.
 - Verify target identity and pause safely on target/environment changes.
 - Keep a local activity log.
 
@@ -27,7 +27,7 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 
 ## Setup (Windows PowerShell)
     py -3.11 -m venv .venv
-    .\.venv\Scripts\Activate.ps1
+    .\\.venv\\Scripts\\Activate.ps1
     python -m pip install --upgrade pip
     pip install -e ".[dev]"
     pytest
@@ -40,4 +40,4 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 - Development guide: CONTRIBUTING.md
 
 ## Current phase
-Phase 2 implements persisted scenario configuration, ordered multi-category selection, deterministic sequential/seeded-random message selection, and one-time/repeating milestones. One-time milestones are claimed transactionally and only returned once. Milestones carry message content, enabled state, and priority. The engine contains no UI or external posting behaviour.
+Phase 3 begins by defining an immutable simulated chat-event model and a target-adapter contract, then implementing an in-memory local simulator with explicit lifecycle and identity checks. Scenario orchestration, independent target management, and durable event history are still in progress. The simulator has no public-platform connection or posting capability.
