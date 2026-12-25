@@ -125,15 +125,11 @@ def test_one_time_milestone_claim_survives_database_reopen(tmp_path):
     scenario_id = scenarios.create_scenario("Durable", category_id)
     scenarios.add_milestone(scenario_id, "Only once", 2)
     engine = ScenarioEngine(scenarios, library)
-    assert [item["name"] for item in engine.milestones_for_event(scenario_id, 2)] == [
-        "Only once"
-    ]
+    assert [item["name"] for item in engine.milestones_for_event(scenario_id, 2)] == ["Only once"]
 
     reopened_database = Database(path)
     reopened_scenarios = ScenarioRepository(reopened_database)
-    reopened_engine = ScenarioEngine(
-        reopened_scenarios, LibraryRepository(reopened_database)
-    )
+    reopened_engine = ScenarioEngine(reopened_scenarios, LibraryRepository(reopened_database))
     assert reopened_engine.milestones_for_event(scenario_id, 2) == []
 
 
@@ -221,6 +217,4 @@ def test_migration_four_backfills_categories_and_adds_firing_state(tmp_path):
     assert milestones[0]["priority"] == 0
     assert scenarios.list_category_ids(1) == [1]
     with database.transaction() as db:
-        assert db.execute(
-            "SELECT MAX(version) FROM schema_migrations"
-        ).fetchone()[0] == 4
+        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 4
