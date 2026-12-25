@@ -597,13 +597,24 @@ class MainWindow(QMainWindow):
         )
         emergency_latched = self.services.safety.emergency_stopped
         ready = snapshot is not None and snapshot.status is SimulatorStatus.READY
+        scenario_has_messages = self._selected_scenario_has_messages()
+        if self.scenario_combo.count() == 0:
+            self.scenario_empty.setText("No saved scenarios are available yet.")
+            self.scenario_empty.setVisible(True)
+        elif not scenario_has_messages:
+            self.scenario_empty.setText(
+                "The selected scenario has no messages. Add a message to one of its categories."
+            )
+            self.scenario_empty.setVisible(True)
+        else:
+            self.scenario_empty.setVisible(False)
         locked = bool(self._workers)
         self.library_page.set_locked(locked)
         self.scenario_page.set_locked(locked)
         can_start = (
             ready
             and not active
-            and self._selected_scenario_has_messages()
+            and scenario_has_messages
             and not emergency_latched
         )
         self.start_button.setEnabled(can_start)
