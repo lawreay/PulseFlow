@@ -47,7 +47,11 @@ class EventHistoryRepository:
     ) -> tuple[ChatEvent, ...]:
         """Return a bounded page of target history in simulated event/index order."""
         clean_target_id = self._validate_target_id(target_id)
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 10000:
+        if (
+            isinstance(limit, bool)
+            or not isinstance(limit, int)
+            or not 1 <= limit <= 10000
+        ):
             raise ValueError("History page limit must be between 1 and 10000")
         if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
             raise ValueError("History page offset must be a non-negative integer")

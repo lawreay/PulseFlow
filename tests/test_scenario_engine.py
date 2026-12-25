@@ -179,7 +179,7 @@ def test_event_counter_is_monotonic_and_validated():
         EventCounter(-1)
 
 
-def test_migration_four_backfills_categories_and_adds_firing_state(tmp_path):
+def test_migrations_four_and_five_backfill_categories_and_add_event_history(tmp_path):
     path = tmp_path / "legacy.db"
     connection = sqlite3.connect(path)
     connection.executescript(
@@ -218,3 +218,8 @@ def test_migration_four_backfills_categories_and_adds_firing_state(tmp_path):
     assert scenarios.list_category_ids(1) == [1]
     with database.transaction() as db:
         assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 5
+        table = db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+            ("simulation_events",),
+        ).fetchone()
+        assert table["name"] == "simulation_events"

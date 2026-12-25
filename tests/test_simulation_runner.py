@@ -184,7 +184,6 @@ def test_runner_checks_target_identity_before_each_event(setup):
     assert len(target.events) == 1
     assert runner.counter.value == 0
 
-
 def test_runner_persists_milestone_and_scenario_events(setup):
     _, scenarios, scenario_id, engine = setup
     scenarios.add_milestone(scenario_id, "Checkpoint", 1, message="Milestone event")
