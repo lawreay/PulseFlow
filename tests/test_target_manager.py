@@ -101,7 +101,6 @@ def test_manager_rejects_blank_names_and_unknown_target_ids() -> None:
         manager.get_target("missing")
 
 
-
 def test_manager_runs_independent_scenarios_on_separate_targets(tmp_path) -> None:
     database = Database(tmp_path / "multi-target.db")
     library = LibraryRepository(database)
