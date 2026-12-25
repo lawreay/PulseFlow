@@ -99,10 +99,8 @@ def test_event_history_supports_bounded_pagination(tmp_path) -> None:
         1,
         2,
     ]
-    assert [
-        event.event_number
-        for event in history.list_for_target("target-a", limit=2, offset=2)
-    ] == [3, 4]
+    page = history.list_for_target("target-a", limit=2, offset=2)
+    assert [event.event_number for event in page] == [3, 4]
     assert history.count_for_target("target-a") == 4
     with pytest.raises(ValueError, match="page limit"):
         history.list_for_target("target-a", limit=0)
