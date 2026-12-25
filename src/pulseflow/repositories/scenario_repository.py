@@ -257,6 +257,7 @@ class ScenarioRepository:
     def milestones_for_event(self, scenario_id: int, event_number: int) -> list[dict[str, object]]:
         """Return due milestones and atomically claim one-time milestones."""
         with self.database.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
             if db.execute(
                 "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
             ).fetchone() is None:
