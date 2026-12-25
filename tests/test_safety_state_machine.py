@@ -156,3 +156,9 @@ def test_configuration_validation() -> None:
         SafetyStateMachine(" ")
     with pytest.raises(ValueError, match="Maximum event count"):
         SafetyStateMachine("target-a", max_events=0)
+
+    machine = SafetyStateMachine("target-a", max_events=3)
+    with pytest.raises(AttributeError):
+        machine.max_events = 100
+    with pytest.raises(AttributeError):
+        machine.target_id = "other-target"

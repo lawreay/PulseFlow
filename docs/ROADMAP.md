@@ -45,7 +45,10 @@
 - [x] Multi-target isolation and lifecycle integration tests
 
 ## Phase 4 — Safety and desktop experience
-- [x] Safety state machine\n  - [x] Per-target STOPPED/READY/RUNNING/PAUSED/ERROR transitions\n  - [x] Fail-closed checks for target, identity, environment, adapter health, and event limits\n  - [x] Explicit resume and terminal stop/error behavior
+- [x] Safety state machine
+  - [x] Per-target STOPPED/READY/RUNNING/PAUSED/ERROR transitions
+  - [x] Fail-closed checks for target, identity, environment, adapter health, and event limits
+  - [x] Explicit resume and terminal stop/error behavior
 - [ ] Target-loss and environment-change pause
 - [ ] Global emergency stop
 - [ ] Explicit resume confirmation

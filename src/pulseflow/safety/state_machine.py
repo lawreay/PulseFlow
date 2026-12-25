@@ -15,13 +15,21 @@ class SafetyStateMachine:
             isinstance(max_events, bool) or not isinstance(max_events, int) or max_events <= 0
         ):
             raise ValueError("Maximum event count must be a positive integer")
-        self.target_id = target_id
-        self.max_events = max_events
+        self._target_id = target_id
+        self._max_events = max_events
         self._state = SafetyState.STOPPED
         self._reason: SafetyReason | None = None
         self._event_count = 0
         self._prepared = False
         self._closed = False
+
+    @property
+    def target_id(self) -> str:
+        return self._target_id
+
+    @property
+    def max_events(self) -> int | None:
+        return self._max_events
 
     @property
     def state(self) -> SafetyState:
