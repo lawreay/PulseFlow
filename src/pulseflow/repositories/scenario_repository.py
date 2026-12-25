@@ -248,7 +248,8 @@ class ScenarioRepository:
     ) -> list[dict[str, object]]:
         """List due milestones without claiming one-time milestones prematurely."""
         with self.database.transaction() as db:
-            if db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone() is None:
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
+            if scenario is None:
                 raise KeyError("Scenario not found")
             rows = db.execute(
                 "SELECT m.id, m.scenario_id, m.name, m.message, m.trigger_at, "
