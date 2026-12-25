@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import os
 import time
 
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QMessageBox
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from pulseflow.app.container import build_application_services
 from pulseflow.domain.simulation import SimulatorStatus

@@ -5,6 +5,7 @@ import pytest
 from pulseflow.app.container import build_application_services
 from pulseflow.ui.library_page import LibraryPage
 
+
 def test_library_page_manages_categories_and_messages(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     page = LibraryPage(services)
