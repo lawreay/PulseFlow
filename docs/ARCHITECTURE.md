@@ -7,7 +7,7 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
     src/pulseflow/
       app/                 Application composition and lifecycle
       ui/                  PySide6 windows, views, and view models
-      domain/              Entities and business rules
+      domain/              Entities, business rules, and adapter ports
       services/            Import, category, scenario, simulation services
       persistence/         SQLite connection, schema, migrations
       repositories/        Data access
@@ -17,9 +17,9 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 ## Dependency direction
 - UI calls application services.
 - Services depend on domain contracts and repositories.
-- Persistence implements repository operations.
-- Simulation services call a target adapter interface.
-- Safety policy is checked before every simulated event.
+- Persistence implements repositories.
+- Simulation services depend on the domain `TargetAdapter` protocol, not a concrete adapter.
+- Safety policy is checked before every simulated event by the orchestration layer.
 - Domain code must not import PySide6 or platform-specific automation libraries.
 
 ## Core concepts
@@ -29,7 +29,9 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - Scenario: named configuration bound to an ordered collection of one or more message categories and a selection policy.
 - Milestone: named event-count rule with message content, enabled state, priority, and one-time or repeating behaviour.
 - EventCounter: monotonic in-memory count used by the engine; persisted run state belongs to a later phase.
-- Target: identity and state of a controlled simulator instance.
+- TargetIdentity: immutable opaque identity for one simulator instance, including a unique instance ID and environment fingerprint.
+- ChatEvent: immutable, timestamped, target-bound event that is always marked simulated.
+- TargetAdapter: domain protocol for identifying, verifying, emitting to, reading state from, and stopping one target.
 - SimulationRun: a run bound to one target and scenario.
 - SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
 
@@ -62,8 +64,17 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - EventCounter advances only by positive integer increments.
 - The engine returns selections and due milestones; it does not emit messages or perform external side effects.
 
+## Local simulator adapter
+- `TargetAdapter` is a domain-level protocol. Orchestration code must not depend on `LocalSimulatorAdapter` directly.
+- Every local simulator receives a unique opaque target ID and instance ID. Its environment fingerprint is a SHA-256 digest of the simulator configuration, so equivalent configurations share a fingerprint while configuration changes produce a different value. No host secrets or platform credentials are collected.
+- The initial state is READY. Starting is explicit; STOPPED is terminal for that instance.
+- `ChatEvent` is immutable, timezone-aware, bound to one target, and always has `simulated=True`.
+- The adapter accepts events only while RUNNING, only for its own target ID, and only with strictly increasing event numbers.
+- Stopping prevents further events but preserves the in-memory event history for inspection.
+- The adapter is deliberately in-memory in this slice. Durable per-target history and multi-target orchestration are separate Phase 3 work.
+
 ## Target adapter contract
-The V1 adapter is the built-in simulator. It exposes identify(), verify(expected_identity), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
+The V1 adapter is the built-in simulator. It exposes identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
 
 ## Safety invariants
 - No event is emitted unless target verification succeeds immediately beforehand.
