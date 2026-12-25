@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 
 import pytest
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -74,3 +75,62 @@ def test_application_services_use_the_injected_data_directory(tmp_path) -> None:
     assert services.data_directory == tmp_path
     assert (tmp_path / "pulseflow.sqlite3").exists()
     assert services.targets.list_targets() == ()
+
+
+
+def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Live simulation")
+    services.library.add_message(category_id, "A live simulated message")
+    services.scenarios.create_scenario("Live scenario", category_id)
+    window = MainWindow(services)
+    window.WORKER_INTERVAL_MS = 20
+    target_id = window.add_target("Live target")
+
+    window.start_button.click()
+    QTest.qWait(120)
+    assert services.event_history.count_for_target(target_id) > 0
+    assert window.pause_button.isEnabled()
+
+    window.pause_button.click()
+    QTest.qWait(60)
+    assert window._safety_states[target_id][0] == "paused"
+    assert window.resume_button.isEnabled()
+
+    window.resume_button.click()
+    QTest.qWait(60)
+    assert window._safety_states[target_id][0] == "running"
+
+    window.stop_button.click()
+    QTest.qWait(200)
+    assert services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
+    assert target_id not in window._workers
+    window.close()
+
+
+def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
+    tmp_path,
+    qapp,
+) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Emergency")
+    services.library.add_message(category_id, "Emergency stop test")
+    services.scenarios.create_scenario("Emergency scenario", category_id)
+    window = MainWindow(services)
+    window.WORKER_INTERVAL_MS = 20
+    target_id = window.add_target("Emergency target")
+
+    window.start_button.click()
+    QTest.qWait(80)
+    assert services.event_history.count_for_target(target_id) > 0
+    window.emergency_stop_button.click()
+    QTest.qWait(200)
+
+    assert services.safety.emergency_stopped is True
+    assert services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
+    assert target_id not in window._workers
+    assert window.reset_emergency_button.isEnabled()
+
+    window.reset_emergency_button.click()
+    assert services.safety.emergency_stopped is False
+    window.close()
