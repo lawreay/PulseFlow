@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from pulseflow.adapters.simulator import LocalSimulatorAdapter
-from pulseflow.domain.simulation import SimulatedEventKind, SimulatorStatus
+from pulseflow.domain.simulation import ChatEvent, SimulatedEventKind, SimulatorStatus
 from pulseflow.persistence.database import Database
 from pulseflow.repositories.event_history_repository import EventHistoryRepository
 from pulseflow.repositories.library_repository import LibraryRepository
