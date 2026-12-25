@@ -64,6 +64,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - Every due milestone is emitted in priority order before the normal scenario message. These events share the tick's event number and receive increasing event indexes, preserving every due milestone without inventing extra simulated ticks.
 - The runner captures target identity at construction and verifies it before start and immediately before every emitted event. Unknown or mismatched identity fails closed.
 - EventCounter advances once per runner tick, not once per chat event.
+- A tick advances the counter only after all its events are recorded. If target verification or event emission fails after a tick begins emitting, that in-memory runner becomes terminal rather than replaying a partially emitted tick; restart/recovery is deferred to persisted run state.
 - The runner is in-memory and single-target in this slice. Persisted run state, manager-level isolation, and recovery after process interruption are future work.
 
 ## Local simulator adapter
