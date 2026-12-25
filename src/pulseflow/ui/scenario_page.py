@@ -399,6 +399,10 @@ class ScenarioPage(QWidget):
         category_count = self.category_list.count()
         editable = not self._locked
         self.scenario_count_label.setText(str(self.scenario_list.count()))
+        self.name_edit.setEnabled(editable)
+        self.selection_mode_combo.setEnabled(editable)
+        self.category_combo.setEnabled(editable)
+        self.category_list.setEnabled(editable)
         self.seed_spin.setEnabled(
             editable and self.selection_mode_combo.currentData() == "seeded_random"
         )
