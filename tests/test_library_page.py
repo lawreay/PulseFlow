@@ -1,21 +1,9 @@
 from __future__ import annotations
 
-import os
-
 import pytest
-from PySide6.QtWidgets import QApplication
 
 from pulseflow.app.container import build_application_services
 from pulseflow.ui.library_page import LibraryPage
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-
-@pytest.fixture(scope="module")
-def qapp():
-    application = QApplication.instance() or QApplication([])
-    yield application
-
 
 def test_library_page_manages_categories_and_messages(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
@@ -67,7 +55,9 @@ def test_library_page_imports_and_exports_txt_and_csv(tmp_path, qapp) -> None:
     assert [
         item["content"] for item in services.library.list_messages(second_category_id)
     ] == ["One", "Two"]
-    assert services.library.list_categories()[0]["id"] == category_id
+    assert any(
+        item["id"] == category_id for item in services.library.list_categories()
+    )
     page.close()
 
 

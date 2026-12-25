@@ -3,9 +3,8 @@ from __future__ import annotations
 import os
 import time
 
-import pytest
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QMessageBox
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -21,12 +20,6 @@ def wait_until(predicate, timeout_ms: int = 3000) -> bool:
             return True
         QTest.qWait(20)
     return predicate()
-
-
-@pytest.fixture(scope="module")
-def qapp():
-    application = QApplication.instance() or QApplication([])
-    yield application
 
 
 def test_desktop_shell_loads_scenarios_and_manages_targets(tmp_path, qapp) -> None:
