@@ -58,6 +58,9 @@
 - [x] Explicit resume confirmation
   - [x] Resume is a caller action; failed checks leave the run paused
 - [ ] PySide6 dashboard and target manager
+  - [x] Application composition root and per-user SQLite data directory
+  - [x] Target create/list/remove shell and scenario selector
+  - [ ] Simulation controls, live event stream, and emergency-stop controls
 - [ ] Accessibility and keyboard navigation review
 
 ## Phase 5 — Release hardening

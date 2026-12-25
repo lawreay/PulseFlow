@@ -2,7 +2,7 @@
 
 PulseFlow is a Windows-first desktop application for managing reusable message libraries and running controlled chat simulations in software environments owned or operated by the user.
 
-> Development status: Phase 3 — local simulator and multi-target manager.
+> Development status: Phase 4 — safety controls and desktop dashboard.
 
 ## Version 1 scope
 - Manage message categories and entries.
@@ -40,4 +40,4 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 - Development guide: CONTRIBUTING.md
 
 ## Current phase
-The local simulator now consumes the existing scenario engine. Each simulation tick emits all due milestone messages in priority order, followed by the selected scenario message. Multiple chat events may share one simulated event number and are ordered by event index. Each event is verified against the captured target identity immediately before emission. Durable event history is stored per target in SQLite. The safety state machine and desktop experience remain in progress. No public-platform connection or posting capability exists.
+The local simulator now consumes the existing scenario engine. Each simulation tick emits all due milestone messages in priority order, followed by the selected scenario message. Multiple chat events may share one simulated event number and are ordered by event index. Each event is verified against the captured target identity immediately before emission. Durable event history is stored per target in SQLite. The safety state machine, emergency stop, and runner safety checks are implemented. The PySide6 dashboard is being delivered in small increments. No public-platform connection or posting capability exists.
