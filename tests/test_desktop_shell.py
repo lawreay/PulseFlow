@@ -29,8 +29,9 @@ def test_desktop_shell_loads_scenarios_and_manages_targets(tmp_path, qapp) -> No
     assert window.scenario_combo.count() == 1
     assert window.selected_scenario_id == scenario_id
     assert window.target_list.count() == 0
-    assert window.workspace_tabs.count() == 2
+    assert window.workspace_tabs.count() == 3
     assert window.workspace_tabs.tabText(1) == "Message library"
+    assert window.workspace_tabs.tabText(2) == "Scenarios"
 
     target_id = window.add_target("QA target")
 
@@ -95,6 +96,8 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
             and window.pause_button.isEnabled()
         )
     ), f"worker did not emit: {window._safety_states.get(target_id)}"
+    assert window.library_page.add_message_button.isEnabled() is False
+    assert window.scenario_page.save_scenario_button.isEnabled() is False
 
     window.pause_button.click()
     assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused")
@@ -110,6 +113,8 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
             and target_id not in window._workers
         )
     )
+    assert window.library_page.add_message_button.isEnabled() is True
+    assert window.scenario_page.save_scenario_button.isEnabled() is True
     window.close()
 
 
@@ -173,4 +178,17 @@ def test_dashboard_can_retry_failed_emergency_stop(tmp_path, qapp) -> None:
 
     window.reset_emergency_button.click()
     assert services.safety.emergency_stopped is False
+    window.close()
+
+
+def test_dashboard_disables_start_when_scenario_has_no_messages(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Empty category")
+    services.scenarios.create_scenario("Empty scenario", category_id)
+    window = MainWindow(services)
+    window.add_target("Empty target")
+
+    assert window.start_button.isEnabled() is False
+    assert window.scenario_empty.isHidden() is False
+    assert "no messages" in window.scenario_empty.text().lower()
     window.close()
