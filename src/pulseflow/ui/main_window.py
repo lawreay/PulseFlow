@@ -30,6 +30,7 @@ from pulseflow.domain.simulation import ManagedTarget, SafetyReason, SafetyState
 from pulseflow.services.scenario_engine import ScenarioEngine
 from pulseflow.services.simulation_runner import SimulationRunner
 from pulseflow.ui.library_page import LibraryPage
+from pulseflow.ui.scenario_page import ScenarioPage
 from pulseflow.ui.simulation_worker import SimulationWorker
 
 
@@ -471,8 +472,11 @@ class MainWindow(QMainWindow):
 
         self.library_page = LibraryPage(self.services)
         self.library_page.library_changed.connect(self._on_library_changed)
+        self.scenario_page = ScenarioPage(self.services)
+        self.scenario_page.scenarios_changed.connect(self._on_scenarios_changed)
         self.workspace_tabs.addTab(simulation_page, "Simulation")
         self.workspace_tabs.addTab(self.library_page, "Message library")
+        self.workspace_tabs.addTab(self.scenario_page, "Scenarios")
         main_area_layout.addWidget(self.workspace_tabs, 1)
 
         root_layout.addWidget(sidebar)
@@ -493,6 +497,11 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Could not add target", str(exc))
 
     def _on_library_changed(self) -> None:
+        self.scenario_page.refresh()
+        self._refresh_scenarios()
+        self._refresh_controls()
+
+    def _on_scenarios_changed(self) -> None:
         self._refresh_scenarios()
         self._refresh_controls()
 
@@ -579,6 +588,9 @@ class MainWindow(QMainWindow):
         )
         emergency_latched = self.services.safety.emergency_stopped
         ready = snapshot is not None and snapshot.status is SimulatorStatus.READY
+        locked = bool(self._workers)
+        self.library_page.set_locked(locked)
+        self.scenario_page.set_locked(locked)
         self.start_button.setEnabled(
             ready and not active and self.selected_scenario_id is not None and not emergency_latched
         )
