@@ -18,13 +18,16 @@
 
 ## Phase 2 — Scenario and milestone engine
 - [x] Scenario CRUD
-- [x] Category selection
-- [x] Seeded message selection
+- [x] Ordered multi-category scenario binding
+- [x] Sequential selection across combined category messages
+- [x] Seeded-random selection
 - [x] One-time and repeating milestones
-- [x] Milestone message content and enabled state
-- [x] Milestone priority ordering
+- [x] Atomic, durable one-time milestone claims
+- [x] Milestone message content, enabled state, and priority
 - [x] Deterministic event counter
-- [x] Scenario and migration tests
+- [x] Scenario and migration regression tests
+- [ ] Final CI and review approval
+- [ ] Merge Phase 2
 
 ## Phase 3 — Local simulator and multi-target manager
 - [ ] Built-in chat simulator
