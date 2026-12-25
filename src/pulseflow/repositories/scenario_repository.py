@@ -155,9 +155,7 @@ class ScenarioRepository:
             raise ValueError("A scenario must have at least one category")
         selected_ids = self._category_sequence(category_ids[0], category_ids[1:])
         with self.database.transaction() as db:
-            scenario = db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone()
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
             if scenario is None:
                 raise KeyError("Scenario not found")
             for category_id in selected_ids:
@@ -175,9 +173,10 @@ class ScenarioRepository:
 
     def list_category_ids(self, scenario_id: int) -> list[int]:
         with self.database.transaction() as db:
-            if db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone() is None:
+            if (
+                db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
+                is None
+            ):
                 raise KeyError("Scenario not found")
             return [
                 int(row["category_id"])
@@ -205,9 +204,7 @@ class ScenarioRepository:
         priority: int = 0,
     ) -> int:
         clean = unicodedata.normalize("NFC", name.strip())
-        content = unicodedata.normalize(
-            "NFC", (message if message is not None else name).strip()
-        )
+        content = unicodedata.normalize("NFC", (message if message is not None else name).strip())
         if not clean:
             raise ValueError("Milestone name cannot be empty")
         if not content:
@@ -215,9 +212,7 @@ class ScenarioRepository:
         if isinstance(trigger_at, bool) or not isinstance(trigger_at, int) or trigger_at <= 0:
             raise ValueError("Milestone trigger must be a positive integer")
         if repeat_every is not None and (
-            isinstance(repeat_every, bool)
-            or not isinstance(repeat_every, int)
-            or repeat_every <= 0
+            isinstance(repeat_every, bool) or not isinstance(repeat_every, int) or repeat_every <= 0
         ):
             raise ValueError("Repeat interval must be a positive integer")
         if not isinstance(enabled, bool):
