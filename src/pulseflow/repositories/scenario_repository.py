@@ -281,8 +281,7 @@ class ScenarioRepository:
             ):
                 return False
             cursor = db.execute(
-                "INSERT OR IGNORE INTO milestone_firings(milestone_id, event_number) "
-                "VALUES (?, ?)",
+                "INSERT OR IGNORE INTO milestone_firings(milestone_id, event_number) VALUES (?, ?)",
                 (milestone_id, event_number),
             )
             return cursor.rowcount == 1
