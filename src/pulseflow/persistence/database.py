@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-_SCHEMA_VERSION = 4
+_SCHEMA_VERSION = 5
 _MIGRATIONS = {
     1: (
         """CREATE TABLE categories (
@@ -70,6 +70,21 @@ _MIGRATIONS = {
             milestone_id INTEGER PRIMARY KEY REFERENCES milestones(id) ON DELETE CASCADE,
             event_number INTEGER NOT NULL CHECK(event_number > 0),
             fired_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+    ),
+    5: (
+        """CREATE TABLE simulation_events (
+            event_id TEXT PRIMARY KEY,
+            target_id TEXT NOT NULL,
+            event_number INTEGER NOT NULL CHECK(event_number > 0),
+            event_index INTEGER NOT NULL CHECK(event_index > 0),
+            sender TEXT NOT NULL,
+            message TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK(kind IN ('message', 'milestone')),
+            occurred_at TEXT NOT NULL,
+            simulated INTEGER NOT NULL CHECK(simulated = 1),
+            recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(target_id, event_number, event_index)
         )""",
     ),
 }

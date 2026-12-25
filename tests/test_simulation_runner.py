@@ -3,8 +3,9 @@ from __future__ import annotations
 import pytest
 
 from pulseflow.adapters.simulator import LocalSimulatorAdapter
-from pulseflow.domain.simulation import SimulatedEventKind, SimulatorStatus
+from pulseflow.domain.simulation import ChatEvent, SimulatedEventKind, SimulatorStatus
 from pulseflow.persistence.database import Database
+from pulseflow.repositories.event_history_repository import EventHistoryRepository
 from pulseflow.repositories.library_repository import LibraryRepository
 from pulseflow.repositories.scenario_repository import ScenarioRepository
 from pulseflow.services.scenario_engine import EventCounter, ScenarioEngine
@@ -182,3 +183,40 @@ def test_runner_checks_target_identity_before_each_event(setup):
         runner.emit_next()
     assert len(target.events) == 1
     assert runner.counter.value == 0
+
+
+def test_runner_persists_milestone_and_scenario_events(setup):
+    _, scenarios, scenario_id, engine = setup
+    scenarios.add_milestone(scenario_id, "Checkpoint", 1, message="Milestone event")
+    target = LocalSimulatorAdapter()
+    history = EventHistoryRepository(scenarios.database)
+    runner = SimulationRunner(engine, target, scenario_id, event_history=history)
+
+    runner.start()
+    emitted = runner.emit_next()
+
+    assert history.list_for_target(target.identify().target_id) == emitted
+    assert history.count_for_target(target.identify().target_id) == 2
+
+
+def test_runner_stops_after_event_history_write_failure(setup):
+    _, _, scenario_id, engine = setup
+    target = LocalSimulatorAdapter()
+    history = EventHistoryRepository(Database(":memory:"))
+    existing = ChatEvent(
+        target_id=target.identify().target_id,
+        event_number=1,
+        event_index=1,
+        sender="Existing",
+        message="Already recorded",
+    )
+    history.record_event(existing)
+    runner = SimulationRunner(engine, target, scenario_id, event_history=history)
+    runner.start()
+
+    with pytest.raises(ValueError, match="already been recorded"):
+        runner.emit_next()
+    assert len(target.events) == 1
+    assert runner.counter.value == 0
+    with pytest.raises(RuntimeError, match="terminal after a failed tick"):
+        runner.emit_next()
