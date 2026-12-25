@@ -66,7 +66,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 - Every due milestone is emitted in priority order before the normal scenario message. These events share the tick's event number and receive increasing event indexes, preserving every due milestone without inventing extra simulated ticks.
 - The runner captures target identity at construction and verifies it before start and immediately before every emitted event. Unknown or mismatched identity pauses the run; after conditions clear, an explicit resume continues the pending tick without replaying prior events.
 - EventCounter advances once per completed runner tick, not once per chat event. If a safety pause interrupts a multi-event tick, the remaining events stay pending and resume at their original event indexes.
-- A tick advances the counter only after all its events are recorded. If target verification or event emission fails after a tick begins emitting, that in-memory runner becomes terminal rather than replaying a partially emitted tick; restart/recovery is deferred to persisted run state.
+- A tick advances the counter only after all its events are recorded. A target/identity/environment safety pause preserves the un-emitted portion of the tick for explicit resume. Adapter or durable-history failures make the runner terminal; recovery after process interruption is deferred to persisted run state.
 - The runner remains single-target per instance and may register with the global SafetyCoordinator. When an EventHistoryRepository is injected, every successfully emitted event is immediately appended to durable SQLite history. If persistence fails after the in-memory simulator accepts an event, the runner becomes terminal and the database may be missing that final event; transactional recovery/outbox handling is deferred.
 
 ## Local simulator adapter
@@ -107,7 +107,7 @@ The V1 adapter is the built-in simulator. It exposes an immutable events snapsho
 - The application database lives in the current user's local application-data directory; tests inject a temporary directory. The worker uses a Qt timer rather than a blocking sleep loop, and the GUI never runs scenario ticks synchronously.
 
 ## Concurrency
-Start with a single Qt worker per active local simulator target only if needed for UI responsiveness. Use cooperative cancellation and bounded queues. Avoid a distributed scheduler or background service in V1.
+Use one Qt worker per active local simulator target. Route pause/resume/stop commands through queued signals, use a Qt timer rather than blocking sleeps, and let the emergency-stop coordinator stop adapters synchronously. Avoid a distributed scheduler or background service in V1.
 
 ## Testing
 Unit-test normalization, import parsing, deduplication, scenario category selection, milestone scheduling, migration compatibility, repeated one-time milestone claims, and safety transitions. Integration-test temporary SQLite databases and the local simulator adapter. Keep business rules GUI-independent.

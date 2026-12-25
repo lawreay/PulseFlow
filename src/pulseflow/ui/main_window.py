@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from dataclasses import dataclass
 
 from PySide6.QtCore import QSize, Qt, QThread, Slot
@@ -233,7 +234,8 @@ class MainWindow(QMainWindow):
                     QMessageBox.warning(
                         self,
                         "Simulation still stopping",
-                        "A simulation worker did not stop in time. Close the application after it finishes.",
+                        "A simulation worker did not stop in time. "
+                        "Close the application after it finishes.",
                     )
                     event.ignore()
                     return
@@ -532,7 +534,7 @@ class MainWindow(QMainWindow):
                 limit=self.HISTORY_PAGE_SIZE,
                 offset=offset,
             )
-        except (OSError, RuntimeError, ValueError):
+        except (OSError, RuntimeError, ValueError, sqlite3.Error):
             self.event_count_label.setText("History unavailable")
             return
         self.event_count_label.setText(f"{total} events")
@@ -580,11 +582,8 @@ class MainWindow(QMainWindow):
         return self._workers.get(target_id) if target_id else None
 
     @Slot(str, object)
-    def _on_events_emitted(self, target_id: str, _events: object) -> None:
-        if target_id == self.selected_target_id:
-            self.refresh()
-        else:
-            self.refresh()
+    def _on_events_emitted(self, _target_id: str, _events: object) -> None:
+        self.refresh()
 
     @Slot(str, str, str)
     def _on_worker_state_changed(self, target_id: str, state: str, reason: str) -> None:

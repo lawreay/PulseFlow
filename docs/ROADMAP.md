@@ -60,7 +60,9 @@
 - [ ] PySide6 dashboard and target manager
   - [x] Application composition root and per-user SQLite data directory
   - [x] Target create/list/remove shell and scenario selector
-  - [x] Simulation controls and per-target worker threads\n  - [x] Live persisted event history\n  - [x] Emergency-stop and reset controls
+  - [x] Simulation controls and per-target worker threads
+  - [x] Live persisted event history
+  - [x] Emergency-stop and reset controls
 - [ ] Accessibility and keyboard navigation review
 
 ## Phase 5 — Release hardening

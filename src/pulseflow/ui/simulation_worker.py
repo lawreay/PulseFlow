@@ -36,6 +36,7 @@ class SimulationWorker(QObject):
         self.interval_ms = interval_ms
         self._timer: QTimer | None = None
         self._finished = False
+        self._last_state: tuple[str, str] | None = None
         self.pause_requested.connect(self.pause, Qt.ConnectionType.QueuedConnection)
         self.resume_requested.connect(self.resume, Qt.ConnectionType.QueuedConnection)
         self.stop_requested.connect(self.stop, Qt.ConnectionType.QueuedConnection)
@@ -52,7 +53,7 @@ class SimulationWorker(QObject):
         self._timer = QTimer(self)
         self._timer.setInterval(self.interval_ms)
         self._timer.timeout.connect(self._tick)
-        self.state_changed.emit(self.target_id, SafetyState.RUNNING.value, "")
+        self._emit_state(force=True)
         self._timer.start()
 
     @Slot()
@@ -92,9 +93,10 @@ class SimulationWorker(QObject):
             self.runner.stop()
         except Exception as exc:
             self.error_occurred.emit(self.target_id, str(exc))
+            self._last_state = (SafetyState.ERROR.value, str(exc))
             self.state_changed.emit(self.target_id, SafetyState.ERROR.value, str(exc))
         else:
-            self.state_changed.emit(self.target_id, SafetyState.STOPPED.value, "")
+            self._emit_state(force=True)
         self._finish()
 
     @Slot()
@@ -115,10 +117,13 @@ class SimulationWorker(QObject):
             if self.runner.safety.state is SafetyState.STOPPED:
                 self.stop()
 
-    def _emit_state(self) -> None:
+    def _emit_state(self, force: bool = False) -> None:
         state = self.runner.safety.state
         reason = self.runner.safety.reason.value if self.runner.safety.reason else ""
-        self.state_changed.emit(self.target_id, state.value, reason)
+        current = (state.value, reason)
+        if force or current != self._last_state:
+            self._last_state = current
+            self.state_changed.emit(self.target_id, state.value, reason)
 
     def _finish_with_error(self, error: Exception) -> None:
         if self._timer is not None:
@@ -130,6 +135,7 @@ class SimulationWorker(QObject):
         except Exception as cleanup_error:
             message = f"{message}; cleanup failed: {cleanup_error}"
         self.error_occurred.emit(self.target_id, message)
+        self._last_state = (SafetyState.ERROR.value, reason or message)
         self.state_changed.emit(self.target_id, SafetyState.ERROR.value, reason or message)
         self._finish()
 
