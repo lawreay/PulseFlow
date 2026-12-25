@@ -26,8 +26,14 @@ def test_simulator_has_unique_identity_and_starts_ready() -> None:
     assert first.current_state() is SimulatorStatus.READY
     assert isinstance(first, TargetAdapter)
     assert first.identify() != second.identify()
+    assert first.identify().environment_fingerprint == second.identify().environment_fingerprint
     assert first.verify(first.identify())
     assert not first.verify(second.identify())
+    other_config = LocalSimulatorAdapter("Other config")
+    assert (
+        first.identify().environment_fingerprint
+        != other_config.identify().environment_fingerprint
+    )
 
 
 def test_simulator_requires_explicit_start_before_emitting() -> None:

@@ -66,7 +66,7 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 
 ## Local simulator adapter
 - `TargetAdapter` is a domain-level protocol. Orchestration code must not depend on `LocalSimulatorAdapter` directly.
-- Every local simulator receives a unique opaque target ID, instance ID, and environment fingerprint at construction. These values are immutable for that instance; no host secrets or platform credentials are collected.
+- Every local simulator receives a unique opaque target ID and instance ID. Its environment fingerprint is a SHA-256 digest of the simulator configuration, so equivalent configurations share a fingerprint while configuration changes produce a different value. No host secrets or platform credentials are collected.
 - The initial state is READY. Starting is explicit; STOPPED is terminal for that instance.
 - `ChatEvent` is immutable, timezone-aware, bound to one target, and always has `simulated=True`.
 - The adapter accepts events only while RUNNING, only for its own target ID, and only with strictly increasing event numbers.

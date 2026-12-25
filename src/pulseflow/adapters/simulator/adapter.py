@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from uuid import uuid4
 
 from pulseflow.domain.simulation import ChatEvent, SimulatorStatus, TargetIdentity
@@ -15,10 +16,12 @@ class LocalSimulatorAdapter:
         if not clean_name:
             raise ValueError("Simulator display name cannot be empty")
         instance_id = str(uuid4())
+        fingerprint_source = f"pulseflow-local-simulator:v1:{clean_name}"
+        environment_fingerprint = hashlib.sha256(fingerprint_source.encode("utf-8")).hexdigest()
         self._identity = TargetIdentity(
             target_id=str(uuid4()),
             instance_id=instance_id,
-            environment_fingerprint=str(uuid4()),
+            environment_fingerprint=environment_fingerprint,
         )
         self._display_name = clean_name
         self._status = SimulatorStatus.READY
