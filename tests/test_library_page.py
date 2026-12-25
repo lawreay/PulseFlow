@@ -66,6 +66,7 @@ def test_library_page_keeps_multiline_messages_in_csv(tmp_path, qapp) -> None:
     page = LibraryPage(services)
     page.add_category("Multiline")
     page.add_message("First line\nSecond line")
+    assert page.message_list.currentItem().sizeHint().height() > 42
 
     with pytest.raises(ValueError, match="use CSV instead"):
         page.export_file(tmp_path / "messages.txt")
