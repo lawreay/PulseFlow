@@ -14,8 +14,8 @@ from pulseflow.persistence.database import Database
 from pulseflow.repositories.event_history_repository import EventHistoryRepository
 from pulseflow.repositories.library_repository import LibraryRepository
 from pulseflow.repositories.scenario_repository import ScenarioRepository
-from pulseflow.services.scenario_engine import EventCounter, ScenarioEngine
 from pulseflow.safety import SafetyCoordinator
+from pulseflow.services.scenario_engine import EventCounter, ScenarioEngine
 from pulseflow.services.simulation_runner import SimulationRunner
 
 
