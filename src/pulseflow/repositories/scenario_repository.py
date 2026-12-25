@@ -230,9 +230,7 @@ class ScenarioRepository:
 
     def list_milestones(self, scenario_id: int) -> list[dict[str, object]]:
         with self.database.transaction() as db:
-            scenario = db.execute(
-                "SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)
-            ).fetchone()
+            scenario = db.execute("SELECT 1 FROM scenarios WHERE id = ?", (scenario_id,)).fetchone()
             if scenario is None:
                 raise KeyError("Scenario not found")
             return [
