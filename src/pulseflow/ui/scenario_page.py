@@ -25,7 +25,7 @@ from pulseflow.app.container import ApplicationServices
 class ScenarioPage(QWidget):
     """Create and edit saved scenarios without mixing rules into the UI layer."""
 
-    scenarios_changed = Signal()
+    scenarios_changed = Signal(object)
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -240,7 +240,7 @@ class ScenarioPage(QWidget):
             )
         self._scenario_id = scenario_id
         self.refresh(selected_scenario_id=scenario_id)
-        self.scenarios_changed.emit()
+        self.scenarios_changed.emit(scenario_id)
         self.status_label.setText("Scenario saved.")
         return scenario_id
 
@@ -262,7 +262,7 @@ class ScenarioPage(QWidget):
         self.services.scenarios.delete_scenario(scenario_id)
         self._scenario_id = None
         self.refresh()
-        self.scenarios_changed.emit()
+        self.scenarios_changed.emit(None)
         self.status_label.setText("Scenario deleted.")
         return True
 

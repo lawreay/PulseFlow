@@ -501,12 +501,13 @@ class MainWindow(QMainWindow):
         self._refresh_scenarios()
         self._refresh_controls()
 
-    def _on_scenarios_changed(self) -> None:
-        self._refresh_scenarios()
+    def _on_scenarios_changed(self, scenario_id: object = None) -> None:
+        preferred_id = scenario_id if isinstance(scenario_id, int) else None
+        self._refresh_scenarios(preferred_id=preferred_id)
         self._refresh_controls()
 
-    def _refresh_scenarios(self) -> None:
-        previous_id = self.selected_scenario_id
+    def _refresh_scenarios(self, preferred_id: int | None = None) -> None:
+        previous_id = preferred_id if preferred_id is not None else self.selected_scenario_id
         self.scenario_combo.clear()
         for scenario in self.services.scenarios.list_scenarios():
             self.scenario_combo.addItem(str(scenario["name"]), int(scenario["id"]))
