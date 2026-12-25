@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from threading import RLock
 
 from pulseflow.domain.ports import TargetAdapter
-from pulseflow.domain.simulation import SafetyState, SimulatorStatus, TargetIdentity
+from pulseflow.domain.simulation import SafetyState, SimulatorStatus
 from pulseflow.safety.state_machine import SafetyStateMachine
 
 
@@ -14,7 +14,6 @@ from pulseflow.safety.state_machine import SafetyStateMachine
 class _SafetyRegistration:
     adapter: TargetAdapter
     machine: SafetyStateMachine
-    identity: TargetIdentity
 
 
 class SafetyCoordinator:
@@ -58,7 +57,7 @@ class SafetyCoordinator:
                 raise RuntimeError("Cannot register targets while emergency stop is latched")
             if target_id in self._targets:
                 raise ValueError(f"Target is already registered: {target_id}")
-            self._targets[target_id] = _SafetyRegistration(adapter, machine, identity)
+            self._targets[target_id] = _SafetyRegistration(adapter, machine)
 
     def get_state_machine(self, target_id: str) -> SafetyStateMachine:
         """Return the safety machine registered for a target."""

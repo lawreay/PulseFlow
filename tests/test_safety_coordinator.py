@@ -27,6 +27,9 @@ def test_emergency_stop_stops_every_registered_target_and_latches() -> None:
     first, first_machine = register_running_target(coordinator, "First")
     second, second_machine = register_running_target(coordinator, "Second")
 
+    with pytest.raises(RuntimeError, match="not currently latched"):
+        coordinator.reset_emergency_stop()
+
     failures = coordinator.emergency_stop()
 
     assert failures == ()
@@ -35,8 +38,8 @@ def test_emergency_stop_stops_every_registered_target_and_latches() -> None:
     assert second.current_state() is SimulatorStatus.STOPPED
     assert first_machine.state is SafetyState.STOPPED
     assert second_machine.state is SafetyState.STOPPED
-    with pytest.raises(RuntimeError, match="not currently latched"):
-        coordinator.reset_emergency_stop()
+    coordinator.reset_emergency_stop()
+    assert coordinator.emergency_stopped is False
 
 
 def test_emergency_stop_continues_when_one_adapter_stop_fails() -> None:
