@@ -132,9 +132,8 @@ class SimulationRunner:
                 raise
             emitted.append(emitted_event)
             self._pending_index += 1
-            if (
-                self.safety.state is not SafetyState.RUNNING
-                and self._pending_index < len(self._pending_events)
+            if self.safety.state is not SafetyState.RUNNING and self._pending_index < len(
+                self._pending_events
             ):
                 break
 
