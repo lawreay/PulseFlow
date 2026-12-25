@@ -35,12 +35,17 @@ class SimulationRunner:
         if self._started:
             raise RuntimeError("Simulation runner has already been started")
         self._verify_target()
-        if self.target.current_state() is not SimulatorStatus.READY:
-            raise RuntimeError("Target is not ready to start")
+        current_state = self.target.current_state()
+        if current_state is not SimulatorStatus.READY:
+            raise RuntimeError(f"Target is not ready to start (current state: {current_state.value})")
         self.target.start()
-        self._verify_target()
-        if self.target.current_state() is not SimulatorStatus.RUNNING:
-            raise RuntimeError("Target did not enter the running state")
+        try:
+            self._verify_target()
+            if self.target.current_state() is not SimulatorStatus.RUNNING:
+                raise RuntimeError("Target did not enter the running state")
+        except Exception:
+            self.target.stop()
+            raise
         self._started = True
 
     def emit_next(self) -> tuple[ChatEvent, ...]:
