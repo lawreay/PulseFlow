@@ -33,22 +33,24 @@ def test_state_machine_requires_verified_prepare_and_explicit_start() -> None:
 def test_failed_startup_verification_enters_terminal_error() -> None:
     machine = SafetyStateMachine("target-a")
 
-    assert machine.prepare(
+    prepared = machine.prepare(
         target_available=True,
         identity_matches=False,
         environment_matches=True,
         adapter_healthy=True,
-    ) is False
+    )
+    assert prepared is False
     assert machine.state is SafetyState.ERROR
     assert machine.reason is SafetyReason.IDENTITY_MISMATCH
     with pytest.raises(RuntimeError, match="not ready"):
         machine.start()
-    assert machine.prepare(
+    prepared_again = machine.prepare(
         target_available=True,
         identity_matches=True,
         environment_matches=True,
         adapter_healthy=True,
-    ) is False
+    )
+    assert prepared_again is False
 
 
 @pytest.mark.parametrize(
