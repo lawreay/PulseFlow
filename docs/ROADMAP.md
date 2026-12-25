@@ -50,7 +50,7 @@
   - [x] Fail-closed checks for target, identity, environment, adapter health, and event limits
   - [x] Explicit resume and terminal stop/error behavior
 - [ ] Target-loss and environment-change pause
-- [ ] Global emergency stop
+- [x] Global emergency stop\n  - [x] Latched coordinator stops all registered adapters and safety machines\n  - [x] Reset requires every registered target to be stopped
 - [ ] Explicit resume confirmation
 - [ ] PySide6 dashboard and target manager
 - [ ] Accessibility and keyboard navigation review

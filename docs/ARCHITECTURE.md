@@ -87,6 +87,12 @@ The V1 adapter is the built-in simulator. It exposes an immutable events snapsho
 - A pause can be resumed only by an explicit resume call after all checks pass. Event-limit pauses cannot be resumed within the same run. ERROR is terminal; stop and create a new run to recover.
 - A successful event is counted only after the caller confirms emission. Reaching the configured limit pauses before the next event.
 
+## Emergency stop coordination
+- `SafetyCoordinator` registers each READY local adapter with its matching per-target safety machine.
+- Emergency stop latches globally, stops every registered adapter, and stops every safety machine even if an individual adapter stop fails.
+- The latch can be reset only after every registered adapter and safety machine reports STOPPED. New registrations are rejected while latched.
+- A target can be unregistered only after both its adapter and safety machine are stopped.
+
 ## Safety invariants
 - No event is emitted unless target verification succeeds immediately beforehand.
 - Unknown or mismatched identity fails closed.
