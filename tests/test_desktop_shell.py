@@ -98,8 +98,10 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
 
     window.start_button.click()
     assert wait_until(
-        lambda: services.event_history.count_for_target(target_id) > 0
-        and window.pause_button.isEnabled()
+        lambda: (
+            services.event_history.count_for_target(target_id) > 0
+            and window.pause_button.isEnabled()
+        )
     ), f"worker did not emit: {window._safety_states.get(target_id)}"
 
     window.pause_button.click()
@@ -111,9 +113,10 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
 
     window.stop_button.click()
     assert wait_until(
-        lambda: services.targets.get_target(target_id).current_state()
-        is SimulatorStatus.STOPPED
-        and target_id not in window._workers
+        lambda: (
+            services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
+            and target_id not in window._workers
+        )
     )
     window.close()
 
