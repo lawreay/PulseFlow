@@ -34,12 +34,12 @@
   - [x] Immutable simulated chat-event model and adapter contract
   - [x] In-memory local simulator with explicit start/stop lifecycle
   - [x] Connect scenario selection and milestones to simulator events
-- [ ] Independent target instances
+- [x] Independent target instances\n  - [x] Create, locate, list, verify, and safely remove independent local targets
 - [ ] Target identity and environment fingerprint
   - [x] Unique opaque simulator identity and fail-closed identity verification
   - [x] Re-verify the captured target identity before every emitted event
 - [ ] Per-target event history
-- [ ] Multi-target integration tests
+- [x] Multi-target isolation and lifecycle integration tests
 
 ## Phase 4 — Safety and desktop experience
 - [ ] Safety state machine

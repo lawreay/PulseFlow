@@ -80,3 +80,26 @@ class ChatEvent:
             raise ValueError("Event timestamp must be a datetime")
         if self.occurred_at.tzinfo is None or self.occurred_at.utcoffset() is None:
             raise ValueError("Event timestamp must be timezone-aware")
+
+
+@dataclass(frozen=True, slots=True)
+class ManagedTarget:
+    """Read-only summary of one target registered with the target manager."""
+
+    identity: TargetIdentity
+    display_name: str
+    status: SimulatorStatus
+    event_count: int
+    identity_verified: bool
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.identity, TargetIdentity):
+            raise ValueError("Managed target identity is invalid")
+        if not isinstance(self.display_name, str) or not self.display_name.strip():
+            raise ValueError("Managed target display name cannot be empty")
+        if not isinstance(self.status, SimulatorStatus):
+            raise ValueError("Managed target status is invalid")
+        if isinstance(self.event_count, bool) or not isinstance(self.event_count, int) or self.event_count < 0:
+            raise ValueError("Managed target event count must be a non-negative integer")
+        if not isinstance(self.identity_verified, bool):
+            raise ValueError("Managed target identity verification flag must be boolean")

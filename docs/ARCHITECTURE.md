@@ -32,7 +32,7 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - TargetIdentity: immutable opaque identity for one simulator instance, including a unique instance ID and environment fingerprint.
 - ChatEvent: immutable, timestamped, target-bound event that is always marked simulated. `event_number` is the simulated tick; `event_index` orders multiple chat events emitted on that tick.
 - TargetAdapter: domain protocol for identifying, verifying, starting, emitting to, reading state from, and stopping one target.
-- SimulationRunner: connects one scenario engine to one captured target identity; it emits due milestones by priority followed by the scenario-selected message.
+- SimulationRunner: connects one scenario engine to one captured target identity; it emits due milestones by priority followed by the scenario-selected message.\n- TargetManager: owns independent local simulator adapters, captures their identities, and exposes read-only target snapshots.
 - SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
 
 ## Persistence
