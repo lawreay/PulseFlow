@@ -31,11 +31,13 @@ A developer or operator testing chat-like interfaces they own or are authorized 
 - Import transactionally; database failure must not leave partial imports.
 
 ### FR-04 — Simulation scenarios
-- A scenario selects message categories and a deterministic or seeded-random selection strategy.
+- A scenario selects one or more message categories in an explicit order and a deterministic sequential or seeded-random selection strategy.
+- Message candidates are the concatenation of each selected category's messages in category order; messages within a category retain their stored order.
 - Milestones trigger on simulated event counts, not public comments.
 - Milestones may be one-time or repeat at a configured interval.
 - Each milestone has a message, event threshold, enabled state, and priority.
-- One-time milestones must never fire twice.
+- One-time milestones must be claimed atomically and must never be returned twice, including after application restart.
+- Higher-priority milestones are returned first; disabled milestones are not returned.
 - Simulation output must be visibly labelled as simulated.
 
 ### FR-05 — Multiple test targets
@@ -71,8 +73,10 @@ A developer or operator testing chat-like interfaces they own or are authorized 
 ## 6. Acceptance criteria
 1. Users can create and manage categories.
 2. TXT/CSV imports deduplicate reliably and report accurate counts.
-3. Milestones fire exactly at configured simulated event counts.
-4. Multiple local simulator targets operate independently.
-5. Target loss or environment change pauses a simulation before another event is emitted.
-6. Emergency stop halts all active simulations.
-7. Tests cover normal, boundary, and failure paths.
+3. Scenario message selection uses all configured categories in their saved order.
+4. One-time milestones are returned at most once, even under repeated lookup or restart.
+5. Repeating milestones are due at the trigger event and each configured interval.
+6. Multiple local simulator targets operate independently.
+7. Target loss or environment change pauses a simulation before another event is emitted.
+8. Emergency stop halts all active simulations.
+9. Tests cover normal, boundary, migration, concurrency, and failure paths.

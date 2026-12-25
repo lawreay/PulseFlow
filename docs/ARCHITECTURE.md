@@ -26,8 +26,9 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - Category: named collection of messages.
 - Message: normalized text entry belonging to a category.
 - ImportReport: immutable counts and row-level validation outcomes.
-- Scenario: message selection policy plus milestone rules.
-- Milestone: event-count trigger with one-time or repeating behaviour.
+- Scenario: named configuration bound to an ordered collection of one or more message categories and a selection policy.
+- Milestone: named event-count rule with message content, enabled state, priority, and one-time or repeating behaviour.
+- EventCounter: monotonic in-memory count used by the engine; persisted run state belongs to a later phase.
 - Target: identity and state of a controlled simulator instance.
 - SimulationRun: a run bound to one target and scenario.
 - SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
@@ -35,7 +36,9 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 ## Persistence
 SQLite is the V1 database. Connections enable foreign keys and a bounded busy timeout. Use parameterized queries, transactions, and explicit schema migrations. Enforce category-name uniqueness case-insensitively and message uniqueness per category using normalized comparison keys. Stored message content preserves original casing, punctuation, and emoji after outer whitespace is trimmed.
 
-Phase 1 tables: categories, messages, schema_migrations. Later phases add scenario, milestone, target, run, and event tables through new migrations. Never store platform passwords, cookies, or session tokens.
+Phase 1 tables: categories, messages, schema_migrations. Phase 2 migrations 2 and 3 add scenarios and milestones plus milestone message content, enabled state, and integer priority. Migration 4 adds ordered scenario_categories associations and milestone_firings. Existing scenarios are backfilled with their original category as position zero, preserving compatibility with existing databases and callers. Scenarios are uniquely named case-insensitively; category associations are unique per scenario and ordered by position. Deleting a category cascades to its scenarios when it is the legacy primary category, and removes secondary associations when it is not. Deleting a scenario cascades to its milestones and firing records.
+
+Higher priority milestone values are returned first. A milestone with a null repeat interval is one-time: the repository atomically inserts its milestone ID into milestone_firings before returning it. The primary key makes concurrent or repeated lookups idempotent, so a one-time milestone is returned at most once across application restarts. A positive repeat interval fires at the trigger and each interval thereafter. Disabled milestones are never returned as due. Repeating milestones are evaluated for each event number; run-specific repeat history belongs to persisted simulation-run state in a later phase. Never store platform passwords, cookies, or session tokens.
 
 ## Import pipeline
 1. Parse TXT lines or a CSV with one message/text column.
@@ -47,6 +50,17 @@ Phase 1 tables: categories, messages, schema_migrations. Later phases add scenar
 7. Return an ImportReport with row counts and validation issues.
 
 Do not lowercase stored message content. Use a separate case-folded comparison key for duplicate detection. Import and export support UTF-8 text and CSV.
+
+## Scenario engine
+- A scenario selects from the combined message sequence of its ordered categories; messages within each category retain repository order.
+- Sequential selection maps event 1 to the first combined message and wraps after the final message.
+- Seeded-random selection derives a deterministic choice from the scenario seed and event number. It does not depend on prior calls or mutable random-generator state.
+- One-time milestones are claimed transactionally and returned at most once, including after restart.
+- Repeating milestones are due at the trigger event and each configured interval thereafter.
+- Due milestones are ordered by descending priority, then trigger event and creation order.
+- Disabled milestones are excluded from due results.
+- EventCounter advances only by positive integer increments.
+- The engine returns selections and due milestones; it does not emit messages or perform external side effects.
 
 ## Target adapter contract
 The V1 adapter is the built-in simulator. It exposes identify(), verify(expected_identity), emit_simulated_event(event), current_state(), and stop(). No generic public-web posting adapter is part of this product.
@@ -63,4 +77,4 @@ The V1 adapter is the built-in simulator. It exposes identify(), verify(expected
 Start with a single Qt worker per active local simulator target only if needed for UI responsiveness. Use cooperative cancellation and bounded queues. Avoid a distributed scheduler or background service in V1.
 
 ## Testing
-Unit-test normalization, import parsing, deduplication, milestone scheduling, and safety transitions. Integration-test temporary SQLite databases and the local simulator adapter. Keep business rules GUI-independent.
+Unit-test normalization, import parsing, deduplication, scenario category selection, milestone scheduling, migration compatibility, repeated one-time milestone claims, and safety transitions. Integration-test temporary SQLite databases and the local simulator adapter. Keep business rules GUI-independent.

@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 4
 _MIGRATIONS = {
     1: (
         """CREATE TABLE categories (
@@ -26,6 +26,51 @@ _MIGRATIONS = {
             UNIQUE(category_id, content_key)
         )""",
         "CREATE INDEX idx_messages_category ON messages(category_id, id)",
+    ),
+    2: (
+        """CREATE TABLE scenarios (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            name_key TEXT NOT NULL UNIQUE,
+            category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+            selection_mode TEXT NOT NULL CHECK(selection_mode IN ('sequential', 'seeded_random')),
+            seed INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE milestones (
+            id INTEGER PRIMARY KEY,
+            scenario_id INTEGER NOT NULL REFERENCES scenarios(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            trigger_at INTEGER NOT NULL CHECK(trigger_at > 0),
+            repeat_every INTEGER CHECK(repeat_every IS NULL OR repeat_every > 0),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        "CREATE INDEX idx_milestones_scenario ON milestones(scenario_id, trigger_at, id)",
+    ),
+    3: (
+        "ALTER TABLE milestones ADD COLUMN message TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE milestones ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1 "
+        "CHECK(enabled IN (0, 1))",
+        "ALTER TABLE milestones ADD COLUMN priority INTEGER NOT NULL DEFAULT 0",
+        "UPDATE milestones SET message = name WHERE message = ''",
+        "CREATE INDEX idx_milestones_priority ON milestones("
+        "scenario_id, enabled, priority DESC, trigger_at, id)",
+    ),
+    4: (
+        """CREATE TABLE scenario_categories (
+            scenario_id INTEGER NOT NULL REFERENCES scenarios(id) ON DELETE CASCADE,
+            category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL CHECK(position >= 0),
+            PRIMARY KEY(scenario_id, category_id),
+            UNIQUE(scenario_id, position)
+        )""",
+        """INSERT INTO scenario_categories(scenario_id, category_id, position)
+            SELECT id, category_id, 0 FROM scenarios""",
+        """CREATE TABLE milestone_firings (
+            milestone_id INTEGER PRIMARY KEY REFERENCES milestones(id) ON DELETE CASCADE,
+            event_number INTEGER NOT NULL CHECK(event_number > 0),
+            fired_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
     ),
 }
 
