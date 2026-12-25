@@ -139,9 +139,10 @@ def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
 
     assert services.safety.emergency_stopped is True
     assert wait_until(
-        lambda: services.targets.get_target(target_id).current_state()
-        is SimulatorStatus.STOPPED
-        and target_id not in window._workers
+        lambda: (
+            services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
+            and target_id not in window._workers
+        )
     )
     assert window.reset_emergency_button.isEnabled()
 
