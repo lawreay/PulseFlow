@@ -174,5 +174,11 @@ def test_runner_checks_target_identity_before_each_event(setup):
         runner.emit_next()
     assert len(target.events) == 1
     assert target.events[0].message == "First milestone"
+    assert runner.counter.value == 0
     remaining = scenarios.milestones_for_event(scenario_id, 1)
     assert [milestone["name"] for milestone in remaining] == ["Second"]
+
+    with pytest.raises(RuntimeError, match="terminal after a failed tick"):
+        runner.emit_next()
+    assert len(target.events) == 1
+    assert runner.counter.value == 0
