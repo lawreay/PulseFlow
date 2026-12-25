@@ -1,15 +1,16 @@
-"""In-memory chat target used for safe, deterministic local simulations."""
+"""Thread-safe in-memory chat target used for safe, deterministic simulations."""
 
 from __future__ import annotations
 
 import hashlib
+from threading import RLock
 from uuid import uuid4
 
 from pulseflow.domain.simulation import ChatEvent, SimulatorStatus, TargetIdentity
 
 
 class LocalSimulatorAdapter:
-    """A single isolated chat target with immutable identity and local event history."""
+    """A single isolated target with immutable identity and local event history."""
 
     def __init__(self, display_name: str = "Local simulator") -> None:
         clean_name = display_name.strip()
@@ -26,6 +27,7 @@ class LocalSimulatorAdapter:
         self._display_name = clean_name
         self._status = SimulatorStatus.READY
         self._events: list[ChatEvent] = []
+        self._lock = RLock()
 
     @property
     def display_name(self) -> str:
@@ -33,43 +35,53 @@ class LocalSimulatorAdapter:
 
     @property
     def events(self) -> tuple[ChatEvent, ...]:
-        """Return a snapshot so callers cannot mutate the adapter's event history."""
-        return tuple(self._events)
+        """Return a consistent snapshot so callers cannot mutate local history."""
+        with self._lock:
+            return tuple(self._events)
 
     def identify(self) -> TargetIdentity:
         """Return this instance's opaque identity."""
-        return self._identity
+        with self._lock:
+            return self._identity
 
     def verify(self, expected_identity: TargetIdentity) -> bool:
         """Verify the complete identity; unknown or mismatched identities fail closed."""
-        return isinstance(expected_identity, TargetIdentity) and expected_identity == self._identity
+        with self._lock:
+            return (
+                isinstance(expected_identity, TargetIdentity)
+                and expected_identity == self._identity
+            )
 
     def start(self) -> None:
         """Explicitly activate this simulator. A stopped instance is terminal."""
-        if self._status is not SimulatorStatus.READY:
-            raise RuntimeError(f"Cannot start simulator while it is {self._status.value}")
-        self._status = SimulatorStatus.RUNNING
+        with self._lock:
+            if self._status is not SimulatorStatus.READY:
+                raise RuntimeError(f"Cannot start simulator while it is {self._status.value}")
+            self._status = SimulatorStatus.RUNNING
 
     def emit_simulated_event(self, event: ChatEvent) -> ChatEvent:
         """Append an event only when running and in increasing event/index order."""
-        if self._status is not SimulatorStatus.RUNNING:
-            raise RuntimeError("Simulator is not running")
-        if event.target_id != self._identity.target_id:
-            raise ValueError("Event target identity does not match this simulator")
-        if self._events:
-            previous = self._events[-1]
-            if (event.event_number, event.event_index) <= (
-                previous.event_number,
-                previous.event_index,
-            ):
-                raise ValueError("Event numbers and indexes must increase monotonically")
-        self._events.append(event)
-        return event
+        with self._lock:
+            if self._status is not SimulatorStatus.RUNNING:
+                raise RuntimeError("Simulator is not running")
+            if event.target_id != self._identity.target_id:
+                raise ValueError("Event target identity does not match this simulator")
+            if self._events:
+                previous = self._events[-1]
+                if (event.event_number, event.event_index) <= (
+                    previous.event_number,
+                    previous.event_index,
+                ):
+                    raise ValueError("Event numbers and indexes must increase monotonically")
+            self._events.append(event)
+            return event
 
     def current_state(self) -> SimulatorStatus:
         """Return the current local simulator lifecycle state."""
-        return self._status
+        with self._lock:
+            return self._status
 
     def stop(self) -> None:
         """Stop this instance without deleting its event history."""
-        self._status = SimulatorStatus.STOPPED
+        with self._lock:
+            self._status = SimulatorStatus.STOPPED
