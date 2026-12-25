@@ -78,3 +78,29 @@ def test_scenario_page_locks_configuration_while_simulation_is_active(tmp_path, 
     assert page.save_scenario_button.isEnabled() is True
     assert page.save_current_scenario() > 0
     page.close()
+
+
+
+def test_scenario_page_preserves_unsaved_draft_when_categories_change(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    first_category = services.library.create_category("Draft category")
+    page = ScenarioPage(services)
+    page.name_edit.setText("Unsaved draft")
+    page.selection_mode_combo.setCurrentIndex(1)
+    page.seed_spin.setValue(77)
+    page.add_category_to_scenario(first_category)
+
+    new_category = services.library.create_category("New category")
+    page.refresh_categories()
+    assert page.name_edit.text() == "Unsaved draft"
+    assert page.selection_mode_combo.currentData() == "seeded_random"
+    assert page.seed_spin.value() == 77
+    assert page.selected_category_ids == [first_category]
+    assert page.category_combo.findData(new_category) >= 0
+
+    services.library.delete_category(first_category)
+    page.refresh_categories()
+    assert page.name_edit.text() == "Unsaved draft"
+    assert page.selected_category_ids == []
+    assert page._scenario_id is None
+    page.close()
