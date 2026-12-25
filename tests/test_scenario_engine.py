@@ -278,3 +278,5 @@ def test_milestone_edit_validates_configuration_and_missing_ids(setup):
         scenarios.update_milestone(milestone_id, "Invalid", 2, priority=True)
     with pytest.raises(KeyError):
         scenarios.update_milestone(999, "Missing", 2)
+    with pytest.raises(ValueError):
+        scenarios.update_milestone(True, "Invalid ID", 2)

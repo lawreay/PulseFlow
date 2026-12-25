@@ -256,6 +256,8 @@ class ScenarioRepository:
         priority: int = 0,
     ) -> None:
         """Update milestone configuration and reset its one-time firing history."""
+        if isinstance(milestone_id, bool) or not isinstance(milestone_id, int) or milestone_id <= 0:
+            raise ValueError("Milestone ID must be a positive integer")
         clean = unicodedata.normalize("NFC", name.strip())
         content = unicodedata.normalize("NFC", (message if message is not None else name).strip())
         if not clean:
