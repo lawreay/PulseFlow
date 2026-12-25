@@ -34,7 +34,8 @@ Use a small layered application with explicit interfaces. Keep UI, persistence, 
 - TargetAdapter: domain protocol for identifying, verifying, starting, emitting to, reading state from, and stopping one target.
 - SimulationRunner: connects one scenario engine to one captured target identity; it emits due milestones by priority followed by the scenario-selected message.
 - TargetManager: owns independent local simulator adapters, captures their identities, and exposes read-only target snapshots.
-- SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR.
+- SafetyState: STOPPED, READY, RUNNING, PAUSED, ERROR, managed independently for each target.
+- SafetyReason: explicit fail-closed cause for a pause or error, including target loss, identity mismatch, environment change, adapter error, event limit, or manual pause.
 
 ## Persistence
 SQLite is the V1 database. Connections enable foreign keys and a bounded busy timeout. Use parameterized queries, transactions, and explicit schema migrations. Enforce category-name uniqueness case-insensitively and message uniqueness per category using normalized comparison keys. Stored message content preserves original casing, punctuation, and emoji after outer whitespace is trimmed.
@@ -79,6 +80,12 @@ Do not lowercase stored message content. Use a separate case-folded comparison k
 
 ## Target adapter contract
 The V1 adapter is the built-in simulator. It exposes an immutable events snapshot plus identify(), verify(expected_identity), start(), emit_simulated_event(event), current_state(), and stop(). EventHistoryRepository persists emitted events and returns each target's history ordered by event number and index. No generic public-web posting adapter is part of this product.
+
+## Safety state machine
+- Each target receives its own GUI-independent safety state machine. It must be prepared with a verified target before entering READY, then explicitly started before events can be authorized.
+- Every event is authorized against target availability, captured identity, environment match, adapter health, and the configured event limit immediately before emission. Unknown values fail closed.
+- A pause can be resumed only by an explicit resume call after all checks pass. Event-limit pauses cannot be resumed within the same run. ERROR is terminal; stop and create a new run to recover.
+- A successful event is counted only after the caller confirms emission. Reaching the configured limit pauses before the next event.
 
 ## Safety invariants
 - No event is emitted unless target verification succeeds immediately beforehand.
