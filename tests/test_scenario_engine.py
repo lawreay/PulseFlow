@@ -116,6 +116,27 @@ def test_one_time_and_repeating_milestones(setup):
     assert engine.milestones_for_event(scenario_id, 14) == []
 
 
+def test_one_time_milestone_claim_survives_database_reopen(tmp_path):
+    path = tmp_path / "durable-claim.db"
+    database = Database(path)
+    library = LibraryRepository(database)
+    category_id = library.create_category("Messages")
+    scenarios = ScenarioRepository(database)
+    scenario_id = scenarios.create_scenario("Durable", category_id)
+    scenarios.add_milestone(scenario_id, "Only once", 2)
+    engine = ScenarioEngine(scenarios, library)
+    assert [item["name"] for item in engine.milestones_for_event(scenario_id, 2)] == [
+        "Only once"
+    ]
+
+    reopened_database = Database(path)
+    reopened_scenarios = ScenarioRepository(reopened_database)
+    reopened_engine = ScenarioEngine(
+        reopened_scenarios, LibraryRepository(reopened_database)
+    )
+    assert reopened_engine.milestones_for_event(scenario_id, 2) == []
+
+
 def test_milestone_message_enabled_and_priority(setup):
     _, scenarios, category_id = setup
     scenario_id = scenarios.create_scenario("Priority", category_id)
@@ -162,7 +183,7 @@ def test_event_counter_is_monotonic_and_validated():
         EventCounter(-1)
 
 
-def test_migration_three_backfills_existing_milestone_messages_and_v4_state(tmp_path):
+def test_migration_four_backfills_categories_and_adds_firing_state(tmp_path):
     path = tmp_path / "legacy.db"
     connection = sqlite3.connect(path)
     connection.executescript(
@@ -193,11 +214,13 @@ def test_migration_three_backfills_existing_milestone_messages_and_v4_state(tmp_
     connection.close()
 
     database = Database(path)
-    milestones = ScenarioRepository(database).list_milestones(1)
+    scenarios = ScenarioRepository(database)
+    milestones = scenarios.list_milestones(1)
     assert milestones[0]["message"] == "Legacy milestone"
     assert milestones[0]["enabled"] == 1
     assert milestones[0]["priority"] == 0
-    assert ScenarioRepository(database).list_category_ids(1) == [1]
-    assert database.connect().execute(
-        "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1"
-    ).fetchone()[0] == 4
+    assert scenarios.list_category_ids(1) == [1]
+    with database.transaction() as db:
+        assert db.execute(
+            "SELECT MAX(version) FROM schema_migrations"
+        ).fetchone()[0] == 4
