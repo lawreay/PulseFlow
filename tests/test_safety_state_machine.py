@@ -89,21 +89,23 @@ def test_resume_requires_explicit_action_and_all_checks_to_pass() -> None:
     machine.start()
     machine.pause(SafetyReason.MANUAL_PAUSE)
 
-    assert machine.resume(
+    resumed_with_mismatch = machine.resume(
         target_available=True,
         identity_matches=False,
         environment_matches=True,
         adapter_healthy=True,
-    ) is False
+    )
+    assert resumed_with_mismatch is False
     assert machine.state is SafetyState.PAUSED
     assert machine.reason is SafetyReason.IDENTITY_MISMATCH
 
-    assert machine.resume(
+    resumed_after_verification = machine.resume(
         target_available=True,
         identity_matches=True,
         environment_matches=True,
         adapter_healthy=True,
-    ) is True
+    )
+    assert resumed_after_verification is True
     assert machine.state is SafetyState.RUNNING
     assert machine.reason is None
 
@@ -125,12 +127,13 @@ def test_event_limit_pauses_before_an_extra_event_and_cannot_resume() -> None:
     assert machine.record_event() == 2
     assert machine.state is SafetyState.PAUSED
     assert machine.reason is SafetyReason.EVENT_LIMIT_REACHED
-    assert machine.resume(
+    resumed_after_limit = machine.resume(
         target_available=True,
         identity_matches=True,
         environment_matches=True,
         adapter_healthy=True,
-    ) is False
+    )
+    assert resumed_after_limit is False
 
 
 def test_error_and_stop_are_terminal() -> None:
