@@ -516,7 +516,16 @@ class MainWindow(QMainWindow):
                 self.scenario_combo.setCurrentIndex(index)
         has_scenarios = self.scenario_combo.count() > 0
         self.scenario_combo.setEnabled(has_scenarios)
-        self.scenario_empty.setVisible(not has_scenarios)
+        if not has_scenarios:
+            self.scenario_empty.setText("No saved scenarios are available yet.")
+            self.scenario_empty.setVisible(True)
+        elif not self._selected_scenario_has_messages():
+            self.scenario_empty.setText(
+                "The selected scenario has no messages. Add a message to one of its categories."
+            )
+            self.scenario_empty.setVisible(True)
+        else:
+            self.scenario_empty.setVisible(False)
 
     def _show_selected_target(self, *_args: object) -> None:
         target_id = self.selected_target_id
@@ -592,7 +601,7 @@ class MainWindow(QMainWindow):
         self.library_page.set_locked(locked)
         self.scenario_page.set_locked(locked)
         self.start_button.setEnabled(
-            ready and not active and self.selected_scenario_id is not None and not emergency_latched
+            ready and not active and self._selected_scenario_has_messages() and not emergency_latched
         )
         self.pause_button.setEnabled(active and state == SafetyState.RUNNING.value)
         self.resume_button.setEnabled(
@@ -610,6 +619,19 @@ class MainWindow(QMainWindow):
             "Retry emergency stop" if emergency_latched else "Emergency stop"
         )
         self.reset_emergency_button.setEnabled(emergency_latched)
+
+    def _selected_scenario_has_messages(self) -> bool:
+        scenario_id = self.selected_scenario_id
+        if scenario_id is None:
+            return False
+        try:
+            scenario = self.services.scenarios.get_scenario(scenario_id)
+            return any(
+                self.services.library.list_messages(int(category_id))
+                for category_id in scenario["category_ids"]
+            )
+        except (KeyError, RuntimeError, ValueError):
+            return False
 
     def _selected_worker(self) -> _WorkerHandle | None:
         target_id = self.selected_target_id

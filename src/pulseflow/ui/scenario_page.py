@@ -153,6 +153,8 @@ class ScenarioPage(QWidget):
             raise ValueError("Scenario name cannot be empty")
         if not category_ids:
             raise ValueError("Add at least one category to the scenario")
+        if not any(self.services.library.list_messages(category_id) for category_id in category_ids):
+            raise ValueError("At least one selected category must contain a message")
         if mode not in {"sequential", "seeded_random"}:
             raise ValueError("Select a valid message selection mode")
         if isinstance(seed_value, bool) or not isinstance(seed_value, int):

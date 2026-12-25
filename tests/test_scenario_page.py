@@ -10,6 +10,8 @@ def test_scenario_page_creates_and_updates_ordered_category_bindings(tmp_path, q
     services = build_application_services(tmp_path)
     first_category = services.library.create_category("Announcements")
     second_category = services.library.create_category("Reactions")
+    services.library.add_message(first_category, "Hello")
+    services.library.add_message(second_category, "Hi")
     page = ScenarioPage(services)
 
     assert page.add_category_to_scenario(first_category) is True
@@ -49,12 +51,16 @@ def test_scenario_page_requires_categories_and_prevents_duplicate_bindings(tmp_p
     page.add_category_to_scenario(category_id)
     assert page.add_category_to_scenario(category_id) is False
     assert page.selected_category_ids == [category_id]
+    with pytest.raises(ValueError, match="must contain a message"):
+        page.save_current_scenario("Empty category scenario")
+    services.library.add_message(category_id, "Now populated")
     page.close()
 
 
 def test_scenario_page_locks_configuration_while_simulation_is_active(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Protected")
+    services.library.add_message(category_id, "Protected message")
     page = ScenarioPage(services)
     page.add_category_to_scenario(category_id)
     page.name_edit.setText("Protected scenario")
