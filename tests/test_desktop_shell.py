@@ -149,3 +149,37 @@ def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
     window.reset_emergency_button.click()
     assert services.safety.emergency_stopped is False
     window.close()
+
+
+
+def test_dashboard_can_retry_failed_emergency_stop(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Emergency retry")
+    services.library.add_message(category_id, "Retry emergency stop")
+    services.scenarios.create_scenario("Retry scenario", category_id)
+    window = MainWindow(services)
+    window.WORKER_INTERVAL_MS = 20
+    target_id = window.add_target("Retry target")
+    target = services.targets.get_target(target_id)
+    original_stop = target.stop
+
+    window.start_button.click()
+    assert wait_until(lambda: services.event_history.count_for_target(target_id) > 0)
+
+    def fail_stop() -> None:
+        raise RuntimeError("simulated stop failure")
+
+    target.stop = fail_stop
+    window.emergency_stop_button.click()
+    assert wait_until(lambda: target_id not in window._workers)
+    assert target_id in services.safety.target_ids
+    assert services.safety.emergency_stopped is True
+
+    target.stop = original_stop
+    window.emergency_stop_button.click()
+    assert target.current_state() is SimulatorStatus.STOPPED
+    assert target_id not in services.safety.target_ids
+
+    window.reset_emergency_button.click()
+    assert services.safety.emergency_stopped is False
+    window.close()

@@ -240,6 +240,8 @@ class MainWindow(QMainWindow):
                     )
                     event.ignore()
                     return
+            self._workers.clear()
+            self._thread_targets.clear()
             self._cleanup_stopped_registrations()
         super().closeEvent(event)
 
