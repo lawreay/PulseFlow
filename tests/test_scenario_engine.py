@@ -23,6 +23,7 @@ def test_scenario_crud_and_category_selection(setup):
     _, scenarios, category_id = setup
     scenario_id = scenarios.create_scenario("Demo", category_id)
     assert scenarios.get_scenario(scenario_id)["category_id"] == category_id
+    assert scenarios.list_category_ids(scenario_id) == [category_id]
     scenarios.update_scenario(scenario_id, "Updated", category_id, "sequential", 10)
     assert scenarios.list_scenarios()[0]["name"] == "Updated"
     scenarios.delete_scenario(scenario_id)
@@ -36,6 +37,34 @@ def test_scenario_names_are_case_insensitive_and_invalid_categories_rejected(set
         scenarios.create_scenario("demo", category_id)
     with pytest.raises(KeyError):
         scenarios.create_scenario("Invalid", 999)
+
+
+def test_scenario_can_bind_multiple_categories_and_preserve_order(setup):
+    library, scenarios, first_category = setup
+    second_category = library.create_category("Reactions")
+    third_category = library.create_category("Questions")
+    first_message = library.add_message(first_category, "First category")
+    second_message = library.add_message(second_category, "Second category")
+    third_message = library.add_message(third_category, "Third category")
+    scenario_id = scenarios.create_scenario(
+        "Multi-category",
+        first_category,
+        category_ids=[second_category, third_category, second_category],
+    )
+    assert scenarios.list_category_ids(scenario_id) == [
+        first_category,
+        second_category,
+        third_category,
+    ]
+    engine = ScenarioEngine(scenarios, library)
+    assert [engine.select_message(scenario_id, n)["id"] for n in (1, 2, 3)] == [
+        first_message,
+        second_message,
+        third_message,
+    ]
+    scenarios.set_scenario_categories(scenario_id, [third_category, first_category])
+    assert scenarios.list_category_ids(scenario_id) == [third_category, first_category]
+    assert engine.select_message(scenario_id, 1)["id"] == third_message
 
 
 def test_sequential_message_selection_wraps(setup):
@@ -79,6 +108,7 @@ def test_one_time_and_repeating_milestones(setup):
     engine = ScenarioEngine(scenarios, LibraryRepository(scenarios.database))
     assert engine.milestones_for_event(scenario_id, 2) == []
     assert [m["name"] for m in engine.milestones_for_event(scenario_id, 3)] == ["Warm up"]
+    assert engine.milestones_for_event(scenario_id, 3) == []
     assert [m["name"] for m in engine.milestones_for_event(scenario_id, 5)] == ["Checkpoint"]
     assert engine.milestones_for_event(scenario_id, 8) == []
     assert [m["name"] for m in engine.milestones_for_event(scenario_id, 9)] == ["Checkpoint"]
@@ -132,24 +162,32 @@ def test_event_counter_is_monotonic_and_validated():
         EventCounter(-1)
 
 
-def test_migration_three_backfills_existing_milestone_messages(tmp_path):
+def test_migration_three_backfills_existing_milestone_messages_and_v4_state(tmp_path):
     path = tmp_path / "legacy.db"
     connection = sqlite3.connect(path)
     connection.executescript(
         """
         CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY);
-        INSERT INTO schema_migrations(version) VALUES (1), (2);
-        CREATE TABLE scenarios (id INTEGER PRIMARY KEY);
-        INSERT INTO scenarios(id) VALUES (1);
+        INSERT INTO schema_migrations(version) VALUES (1), (2), (3);
+        CREATE TABLE categories (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+        INSERT INTO categories(id, name) VALUES (1, 'Legacy category');
+        CREATE TABLE scenarios (
+            id INTEGER PRIMARY KEY,
+            category_id INTEGER NOT NULL
+        );
+        INSERT INTO scenarios(id, category_id) VALUES (1, 1);
         CREATE TABLE milestones (
             id INTEGER PRIMARY KEY,
             scenario_id INTEGER NOT NULL,
             name TEXT NOT NULL,
             trigger_at INTEGER NOT NULL,
-            repeat_every INTEGER
+            repeat_every INTEGER,
+            message TEXT NOT NULL DEFAULT '',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            priority INTEGER NOT NULL DEFAULT 0
         );
-        INSERT INTO milestones(scenario_id, name, trigger_at)
-        VALUES (1, 'Legacy milestone', 7);
+        INSERT INTO milestones(id, scenario_id, name, trigger_at, message)
+        VALUES (1, 1, 'Legacy milestone', 7, 'Legacy milestone');
         """
     )
     connection.close()
@@ -159,3 +197,7 @@ def test_migration_three_backfills_existing_milestone_messages(tmp_path):
     assert milestones[0]["message"] == "Legacy milestone"
     assert milestones[0]["enabled"] == 1
     assert milestones[0]["priority"] == 0
+    assert ScenarioRepository(database).list_category_ids(1) == [1]
+    assert database.connect().execute(
+        "SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1"
+    ).fetchone()[0] == 4
