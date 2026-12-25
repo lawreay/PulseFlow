@@ -44,6 +44,10 @@ class SafetyStateMachine:
         return self._event_count
 
     @property
+    def is_closed(self) -> bool:
+        return self._closed
+
+    @property
     def can_emit(self) -> bool:
         return self._state is SafetyState.RUNNING
 
