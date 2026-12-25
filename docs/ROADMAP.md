@@ -49,11 +49,14 @@
   - [x] Per-target STOPPED/READY/RUNNING/PAUSED/ERROR transitions
   - [x] Fail-closed checks for target, identity, environment, adapter health, and event limits
   - [x] Explicit resume and terminal stop/error behavior
-- [ ] Target-loss and environment-change pause
+- [x] Target-loss and environment-change pause
+  - [x] Runner pauses before the next event and preserves pending tick events
+  - [x] Explicit resume re-verifies target identity and environment
 - [x] Global emergency stop
   - [x] Latched coordinator stops all registered adapters and safety machines
   - [x] Reset requires every registered target to be stopped
-- [ ] Explicit resume confirmation
+- [x] Explicit resume confirmation
+  - [x] Resume is a caller action; failed checks leave the run paused
 - [ ] PySide6 dashboard and target manager
 - [ ] Accessibility and keyboard navigation review
 

@@ -3,11 +3,18 @@ from __future__ import annotations
 import pytest
 
 from pulseflow.adapters.simulator import LocalSimulatorAdapter
-from pulseflow.domain.simulation import ChatEvent, SimulatedEventKind, SimulatorStatus
+from pulseflow.domain.simulation import (
+    ChatEvent,
+    SafetyReason,
+    SafetyState,
+    SimulatedEventKind,
+    SimulatorStatus,
+)
 from pulseflow.persistence.database import Database
 from pulseflow.repositories.event_history_repository import EventHistoryRepository
 from pulseflow.repositories.library_repository import LibraryRepository
 from pulseflow.repositories.scenario_repository import ScenarioRepository
+from pulseflow.safety import SafetyCoordinator
 from pulseflow.services.scenario_engine import EventCounter, ScenarioEngine
 from pulseflow.services.simulation_runner import SimulationRunner
 
@@ -89,16 +96,24 @@ def test_one_time_and_repeating_milestones_flow_through_runner(setup):
     assert [event.message for event in third] == ["Every two", "Scenario message one"]
 
 
-def test_runner_fails_closed_on_identity_mismatch_before_emitting(setup):
+def test_runner_pauses_on_identity_mismatch_and_resumes_after_reverification(setup):
     _, _, scenario_id, engine = setup
     target = LocalSimulatorAdapter()
+    original_identity = target.identify()
     runner = SimulationRunner(engine, target, scenario_id)
     runner.start()
     target._identity = LocalSimulatorAdapter("Different environment").identify()
 
-    with pytest.raises(RuntimeError, match="identity verification failed"):
-        runner.emit_next()
+    assert runner.emit_next() == ()
+    assert runner.safety.state is SafetyState.PAUSED
+    assert runner.safety.reason is SafetyReason.IDENTITY_MISMATCH
     assert target.events == ()
+
+    target._identity = original_identity
+    assert runner.resume() is True
+    events = runner.emit_next()
+    assert [event.message for event in events] == ["Scenario message one"]
+    assert runner.counter.value == 1
 
 
 def test_runner_requires_explicit_start_and_stop_is_terminal(setup):
@@ -156,6 +171,7 @@ def test_runner_checks_target_identity_before_each_event(setup):
     scenarios.add_milestone(scenario_id, "First", 1, message="First milestone")
     scenarios.add_milestone(scenario_id, "Second", 1, message="Second milestone")
     target = LocalSimulatorAdapter()
+    original_identity = target.identify()
     original_emit = target.emit_simulated_event
     calls = 0
 
@@ -171,18 +187,23 @@ def test_runner_checks_target_identity_before_each_event(setup):
     runner = SimulationRunner(engine, target, scenario_id)
     runner.start()
 
-    with pytest.raises(RuntimeError, match="identity verification failed"):
-        runner.emit_next()
-    assert len(target.events) == 1
-    assert target.events[0].message == "First milestone"
+    partial = runner.emit_next()
+    assert [event.message for event in partial] == ["First milestone"]
+    assert runner.safety.state is SafetyState.PAUSED
+    assert runner.safety.reason is SafetyReason.IDENTITY_MISMATCH
     assert runner.counter.value == 0
-    remaining = scenarios.milestones_for_event(scenario_id, 1)
+    remaining = scenarios.due_milestones_for_event(scenario_id, 1)
     assert [milestone["name"] for milestone in remaining] == ["Second"]
 
-    with pytest.raises(RuntimeError, match="terminal after a failed tick"):
-        runner.emit_next()
-    assert len(target.events) == 1
-    assert runner.counter.value == 0
+    target._identity = original_identity
+    assert runner.resume() is True
+    remainder = runner.emit_next()
+    assert [event.message for event in remainder] == [
+        "Second milestone",
+        "Scenario message one",
+    ]
+    assert [event.event_index for event in target.events] == [1, 2, 3]
+    assert runner.counter.value == 1
 
 
 def test_runner_persists_milestone_and_scenario_events(setup):
@@ -220,3 +241,48 @@ def test_runner_stops_after_event_history_write_failure(setup):
     assert runner.counter.value == 0
     with pytest.raises(RuntimeError, match="terminal after a failed tick"):
         runner.emit_next()
+
+
+def test_event_limit_pauses_before_the_next_pending_event(setup):
+    _, scenarios, scenario_id, engine = setup
+    scenarios.add_milestone(scenario_id, "First", 1, message="First milestone")
+    scenarios.add_milestone(scenario_id, "Second", 1, message="Second milestone")
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id, max_events=1)
+    runner.start()
+
+    emitted = runner.emit_next()
+
+    assert [event.message for event in emitted] == ["First milestone"]
+    assert runner.safety.state is SafetyState.PAUSED
+    assert runner.safety.reason is SafetyReason.EVENT_LIMIT_REACHED
+    assert runner.safety.event_count == 1
+    assert runner.counter.value == 0
+    assert runner.resume() is False
+    assert runner.emit_next() == ()
+
+
+def test_runner_emergency_stop_blocks_further_events(setup):
+    _, _, scenario_id, engine = setup
+    target = LocalSimulatorAdapter()
+    coordinator = SafetyCoordinator()
+    runner = SimulationRunner(engine, target, scenario_id, coordinator=coordinator)
+    runner.start()
+    target_id = target.identify().target_id
+    original_stop = target.stop
+
+    def fail_stop() -> None:
+        raise RuntimeError("simulated adapter stop failure")
+
+    target.stop = fail_stop
+    assert coordinator.emergency_stop() == (target_id,)
+
+    assert coordinator.emergency_stopped is True
+    assert target.current_state() is SimulatorStatus.RUNNING
+    assert runner.safety.state is SafetyState.STOPPED
+    assert runner.emit_next() == ()
+
+    target.stop = original_stop
+    runner.stop()
+    coordinator.reset_emergency_stop()
+    assert coordinator.emergency_stopped is False
