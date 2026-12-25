@@ -37,7 +37,9 @@ class SimulationRunner:
         self._verify_target()
         current_state = self.target.current_state()
         if current_state is not SimulatorStatus.READY:
-            raise RuntimeError(f"Target is not ready to start (current state: {current_state.value})")
+            raise RuntimeError(
+                f"Target is not ready to start (current state: {current_state.value})"
+            )
         self.target.start()
         try:
             self._verify_target()
