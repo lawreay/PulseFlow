@@ -217,4 +217,4 @@ def test_migration_four_backfills_categories_and_adds_firing_state(tmp_path):
     assert milestones[0]["priority"] == 0
     assert scenarios.list_category_ids(1) == [1]
     with database.transaction() as db:
-        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 4
+        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 5
