@@ -12,8 +12,8 @@ PulseFlow is a Windows-first desktop application for managing reusable message l
 - Select messages sequentially or with seeded randomness across the combined category sequence.
 - Configure one-time and repeating event-count milestones with message content, enabled state, and priority.
 - Persist one-time milestone claims so repeated lookups and application restarts cannot trigger them again.
-- Simulate chat events in isolated local targets, with each event visibly and structurally marked as simulated.
-- Verify target identity and pause safely on target/environment changes.
+- Run scenario-driven simulations in isolated local targets; all emitted events are visibly and structurally marked as simulated.
+- Verify target identity before each event and fail closed on identity changes.
 - Keep a local activity log.
 
 ## Explicit non-goals
@@ -40,4 +40,4 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 - Development guide: CONTRIBUTING.md
 
 ## Current phase
-Phase 3 begins by defining an immutable simulated chat-event model and a target-adapter contract, then implementing an in-memory local simulator with explicit lifecycle and identity checks. Scenario orchestration, independent target management, and durable event history are still in progress. The simulator has no public-platform connection or posting capability.
+The local simulator now consumes the existing scenario engine. Each simulation tick emits all due milestone messages in priority order, followed by the selected scenario message. Multiple chat events may share one simulated event number and are ordered by event index. Each event is verified against the captured target identity immediately before emission. Target management, durable per-target event history, and the desktop experience remain in progress. No public-platform connection or posting capability exists.

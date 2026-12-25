@@ -51,13 +51,18 @@ class LocalSimulatorAdapter:
         self._status = SimulatorStatus.RUNNING
 
     def emit_simulated_event(self, event: ChatEvent) -> ChatEvent:
-        """Append an event only when running and bound to this exact target."""
+        """Append an event only when running and in increasing event/index order."""
         if self._status is not SimulatorStatus.RUNNING:
             raise RuntimeError("Simulator is not running")
         if event.target_id != self._identity.target_id:
             raise ValueError("Event target identity does not match this simulator")
-        if self._events and event.event_number <= self._events[-1].event_number:
-            raise ValueError("Event numbers must increase monotonically")
+        if self._events:
+            previous = self._events[-1]
+            if (event.event_number, event.event_index) <= (
+                previous.event_number,
+                previous.event_index,
+            ):
+                raise ValueError("Event numbers and indexes must increase monotonically")
         self._events.append(event)
         return event
 

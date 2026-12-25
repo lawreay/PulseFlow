@@ -50,6 +50,7 @@ class ChatEvent:
     kind: SimulatedEventKind = SimulatedEventKind.MESSAGE
     event_id: str = field(default_factory=lambda: str(uuid4()))
     occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    event_index: int = 1
     simulated: bool = field(default=True, init=False)
 
     def __post_init__(self) -> None:
@@ -61,6 +62,12 @@ class ChatEvent:
             or self.event_number <= 0
         ):
             raise ValueError("Event number must be a positive integer")
+        if (
+            isinstance(self.event_index, bool)
+            or not isinstance(self.event_index, int)
+            or self.event_index <= 0
+        ):
+            raise ValueError("Event index must be a positive integer")
         if not isinstance(self.sender, str) or not self.sender.strip():
             raise ValueError("Sender cannot be empty")
         if not isinstance(self.message, str) or not self.message.strip():
