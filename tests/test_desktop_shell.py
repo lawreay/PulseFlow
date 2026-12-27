@@ -41,3 +41,19 @@ def test_application_services_keep_library_in_injected_data_directory(tmp_path) 
     assert len(services.library.list_categories()) == 5
     assert not hasattr(services, "scenarios")
     assert not hasattr(services, "targets")
+
+
+def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    window = MainWindow(services)
+
+    assert window.tabs.accessibleName() == "PulseFlow sections"
+    assert window.category_combo.accessibleName() == "Message category"
+    assert window.capture_target_button.accessibleName() == "Capture target comment input box"
+    assert window.start_button.accessibleName() == "Start random message session"
+    assert window.stop_button.accessibleName() == "Stop live message session"
+    assert window.delay_spin.accessibleName() == "Delay between messages in seconds"
+    assert window.limit_spin.accessibleName() == "Maximum messages per session"
+    assert "*:focus" in window.styleSheet()
+
+    window.close()
