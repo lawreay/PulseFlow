@@ -52,6 +52,7 @@ class WindowsDesktopInput:
             "IsIconic": ([wintypes.HWND], wintypes.BOOL),
             "ShowWindow": ([wintypes.HWND, ctypes.c_int], wintypes.BOOL),
             "SetForegroundWindow": ([wintypes.HWND], wintypes.BOOL),
+            "GetSystemMetrics": ([ctypes.c_int], ctypes.c_int),
         }
         for name, (argtypes, restype) in signatures.items():
             try:
@@ -160,6 +161,16 @@ class WindowsDesktopInput:
             raise RuntimeError(
                 "Could not activate the captured application. "
                 "Bring the target window to the foreground and capture the input box again."
+            )
+
+        # PyAutoGUI is not reliable for points on secondary monitors on Windows.
+        # Fail closed rather than risk pasting into a different focused control.
+        screen_width = user32.GetSystemMetrics(0)  # SM_CXSCREEN
+        screen_height = user32.GetSystemMetrics(1)  # SM_CYSCREEN
+        if not (0 <= target.x < screen_width and 0 <= target.y < screen_height):
+            raise RuntimeError(
+                "The selected input is on a secondary monitor. "
+                "For safety, PulseFlow currently supports targets on the primary monitor only."
             )
 
         pyautogui.click(target.x, target.y)
