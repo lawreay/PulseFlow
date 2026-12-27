@@ -223,7 +223,9 @@ class LibraryPage(QWidget):
 
         self.category_list = QListWidget()
         self.category_list.setAccessibleName("Message categories")
-        self.category_list.setAccessibleDescription("Choose a category to view and manage its messages.")
+        self.category_list.setAccessibleDescription(
+            "Choose a category to view and manage its messages."
+        )
         category_title.setBuddy(self.category_list)
         self.category_list.currentItemChanged.connect(self._on_category_changed)
         category_layout.addWidget(self.category_list, 1)
