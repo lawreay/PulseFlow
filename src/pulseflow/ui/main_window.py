@@ -353,10 +353,16 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def start_session(self) -> None:
-        if self.source_mode_combo.currentData() == "category" and self.category_combo.currentData() is None:
+        if (
+            self.source_mode_combo.currentData() == "category"
+            and self.category_combo.currentData() is None
+        ):
             self._show_error("Create or select a category containing messages first.")
             return
-        if self.source_mode_combo.currentData() == "sequence" and self.sequence_combo.currentData() is None:
+        if (
+            self.source_mode_combo.currentData() == "sequence"
+            and self.sequence_combo.currentData() is None
+        ):
             self._show_error("Create a sequence with at least one step first.")
             return
         if self.target is None:
