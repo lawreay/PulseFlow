@@ -111,9 +111,7 @@ def test_sequence_and_category_deletes_cascade_to_steps(tmp_path) -> None:
 
     library.delete_category(first_category)
 
-    assert [step.category_id for step in sequences.get_steps(sequence_id)] == [
-        second_category
-    ]
+    assert [step.category_id for step in sequences.get_steps(sequence_id)] == [second_category]
 
     sequences.delete_sequence(sequence_id)
     assert sequences.list_sequences() == []
@@ -136,6 +134,4 @@ def test_application_services_expose_sequence_repository(tmp_path) -> None:
 
     services.sequences.replace_steps(sequence_id, [SequenceStep(category_id=category_id)])
 
-    assert services.sequences.get_steps(sequence_id) == [
-        SequenceStep(category_id=category_id)
-    ]
+    assert services.sequences.get_steps(sequence_id) == [SequenceStep(category_id=category_id)]
