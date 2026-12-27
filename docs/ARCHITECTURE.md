@@ -10,14 +10,14 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 - Application services: a small composition root creates the SQLite database, category repository, and import/export service.
 - Session service: LiveSessionController loads the selected category's messages, delegates random choice, and invokes an injected send callback.
 - Selection service: RandomMessageSelector uses a secure random source by default and avoids immediate repeats when alternatives exist.
-- Desktop adapter: WindowsDesktopInput captures one global left click while the app is minimised. It records the click coordinates and foreground window handle/title. Sending clicks that point and verifies the expected top-level window has focus before pasting and pressing Enter.
+- Desktop adapter: WindowsDesktopInput captures one global left click while the app is minimised. It records click coordinates plus the foreground window handle, title, and bounds. Before clicking, it restores the target only if minimised, foregrounds it, and verifies its identity and bounds. After clicking, it verifies the target again before pasting and pressing Enter.
 - Persistence: SQLite stores categories and messages under the per-user application data directory.
 
 ## Safety and failure handling
 - Target capture is explicit, times out after 20 seconds, and no global input listener runs outside capture mode.
 - The listener stops after one click or when capture is cancelled.
 - Sending requires the captured window to still exist.
-- The captured window handle, title, and bounds are checked before sending. The target is clicked and focus is checked before clipboard paste and Enter.
+- The captured window handle, title, and bounds are checked before sending. A maximised target is not unmaximised; a minimised target is restored. The target is foregrounded and verified before the captured point is clicked, then verified again before clipboard paste and Enter. Activation failure aborts without pasting.
 - Point-based capture cannot detect page-level scrolling or dynamic layout changes; users must recapture after those changes.
 - A target mismatch or automation exception stops the timer and session.
 - Sessions are capped at 30 messages and cannot run faster than one message every 10 seconds.
