@@ -32,7 +32,9 @@
 - [x] Integrate sequence execution into Live Session
 - [x] Integrate fixed/random interval scheduling into Live Session
 - [x] Sequential management of multiple independently captured targets
-- [ ] Reliable visual input-control selection and target revalidation
+- [x] Visual click-to-capture selection of one or more input fields
+- [x] Window identity, bounds, and focus revalidation before each send
+- [ ] Semantic Windows UI Automation control discovery and dynamic field revalidation
 - [ ] Windows manual tests using private, authorised destinations
 
 ## Deferred
