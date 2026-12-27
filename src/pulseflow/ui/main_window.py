@@ -44,6 +44,10 @@ class MainWindow(QMainWindow):
         self.capture_timer = QTimer(self)
         self.capture_timer.setInterval(100)
         self.capture_timer.timeout.connect(self._poll_target_capture)
+        self.capture_timeout_timer = QTimer(self)
+        self.capture_timeout_timer.setSingleShot(True)
+        self.capture_timeout_timer.setInterval(20_000)
+        self.capture_timeout_timer.timeout.connect(self._cancel_target_capture)
 
         self.session_timer = QTimer(self)
         self.session_timer.timeout.connect(self._send_next_message)
@@ -255,12 +259,23 @@ class MainWindow(QMainWindow):
         self.capture_target_button.setEnabled(False)
         self.showMinimized()
         self.capture_timer.start()
+        self.capture_timeout_timer.start()
+
+    def _cancel_target_capture(self) -> None:
+        self.capture_timer.stop()
+        self.desktop_input.cancel_capture()
+        self.capture_target_button.setEnabled(True)
+        self.target_description.setText("Target capture timed out. Try capturing the input again.")
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
 
     def _poll_target_capture(self) -> None:
         target = self.desktop_input.poll_captured_target()
         if target is None:
             return
         self.capture_timer.stop()
+        self.capture_timeout_timer.stop()
         self.target = target
         self.capture_target_button.setEnabled(True)
         self.target_description.setText(
@@ -339,6 +354,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.capture_timer.stop()
+        self.capture_timeout_timer.stop()
         self.desktop_input.cancel_capture()
         self.stop_session()
         super().closeEvent(event)
