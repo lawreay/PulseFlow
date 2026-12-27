@@ -201,9 +201,7 @@ def test_library_deletion_refreshes_milestone_scenario_selection(tmp_path, qapp)
     category_id = services.library.create_category("Scenario messages")
     services.library.add_message(category_id, "Scenario message")
     scenario_id = services.scenarios.create_scenario("Linked scenario", category_id)
-    services.scenarios.add_milestone(
-        scenario_id, "Welcome", 1, None, "Welcome message", True, 0
-    )
+    services.scenarios.add_milestone(scenario_id, "Welcome", 1, None, "Welcome message", True, 0)
     window = MainWindow(services)
     window.milestone_page.scenario_combo.setCurrentIndex(0)
     assert window.milestone_page.milestone_list.count() == 1
