@@ -280,6 +280,7 @@ def test_milestone_firing_status_refreshes_after_simulation_event(tmp_path, qapp
     assert "Fired" in page.milestone_list.item(0).text()
     window.close()
 
+
 def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
     tmp_path,
     qapp,
@@ -292,9 +293,7 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
 
     assert window.scenario_combo.accessibleName() == "Available simulation scenarios"
     scenario_label = next(
-        label
-        for label in window.findChildren(QLabel)
-        if label.text() == "Available scenarios"
+        label for label in window.findChildren(QLabel) if label.text() == "Available scenarios"
     )
     assert scenario_label.buddy() is window.scenario_combo
     event_limit_label = next(
@@ -324,9 +323,7 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
 
     scenario_page = window.scenario_page
     category_label = next(
-        label
-        for label in scenario_page.findChildren(QLabel)
-        if label.text() == "Category to add"
+        label for label in scenario_page.findChildren(QLabel) if label.text() == "Category to add"
     )
     assert category_label.buddy() is scenario_page.category_combo
     ordered_categories_title = next(
@@ -338,14 +335,10 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
 
     milestone_page = window.milestone_page
     milestone_scenario_label = next(
-        label
-        for label in milestone_page.findChildren(QLabel)
-        if label.text() == "Scenario"
+        label for label in milestone_page.findChildren(QLabel) if label.text() == "Scenario"
     )
     milestone_list_label = next(
-        label
-        for label in milestone_page.findChildren(QLabel)
-        if label.text() == "Milestone rules"
+        label for label in milestone_page.findChildren(QLabel) if label.text() == "Milestone rules"
     )
     assert milestone_scenario_label.buddy() is milestone_page.scenario_combo
     assert milestone_list_label.buddy() is milestone_page.milestone_list
