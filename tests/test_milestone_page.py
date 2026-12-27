@@ -74,17 +74,13 @@ def test_milestone_page_requires_scenario_and_locks_edits(tmp_path, qapp) -> Non
     page.close()
 
 
-def test_new_milestone_clears_current_selection_and_reselects_existing_rule(
-    tmp_path, qapp
-) -> None:
+def test_new_milestone_clears_current_selection_and_reselects_existing_rule(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     scenario_id = _scenario(services, "Selection scenario")
     first_id = services.scenarios.add_milestone(
         scenario_id, "First", 10, None, "First message", True, 0
     )
-    services.scenarios.add_milestone(
-        scenario_id, "Second", 20, None, "Second message", True, 0
-    )
+    services.scenarios.add_milestone(scenario_id, "Second", 20, None, "Second message", True, 0)
     page = MilestonePage(services)
 
     page.milestone_list.setCurrentRow(0)
