@@ -62,17 +62,13 @@ class SequencePage(QWidget):
 
     def refresh_sequences(self, selected_sequence_id: int | None = None) -> None:
         previous_id = (
-            selected_sequence_id
-            if selected_sequence_id is not None
-            else self.selected_sequence_id
+            selected_sequence_id if selected_sequence_id is not None else self.selected_sequence_id
         )
         self.sequence_list.clear()
         selected_item: QListWidgetItem | None = None
         sequences = self.services.sequences.list_sequences()
         for sequence in sequences:
-            item = QListWidgetItem(
-                f"{sequence['name']}  ·  {sequence['step_count']} steps"
-            )
+            item = QListWidgetItem(f"{sequence['name']}  ·  {sequence['step_count']} steps")
             item.setData(Qt.ItemDataRole.UserRole, int(sequence["id"]))
             item.setSizeHint(QSize(0, 42))
             self.sequence_list.addItem(item)
@@ -89,9 +85,7 @@ class SequencePage(QWidget):
 
     def refresh_steps(self, selected_step_index: int | None = None) -> None:
         previous_index = (
-            selected_step_index
-            if selected_step_index is not None
-            else self.selected_step_index
+            selected_step_index if selected_step_index is not None else self.selected_step_index
         )
         self.step_list.clear()
         sequence_id = self.selected_sequence_id
