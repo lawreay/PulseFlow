@@ -124,7 +124,7 @@ class SimulationRunner:
                         pending.event.event_number,
                         expected_milestone=pending.milestone_snapshot,
                     ):
-                        self._pending_index += 1
+                        self._refresh_pending_milestones(pending.event.event_number)
                         continue
                 emitted_event = self._emit_and_record(pending.event)
                 self.safety.record_event()
@@ -201,6 +201,52 @@ class SimulationRunner:
             )
         )
         self._pending_events = tuple(pending)
+        self._pending_index = 0
+
+    def _refresh_pending_milestones(self, event_number: int) -> None:
+        """Rebuild the un-emitted milestone queue after a concurrent edit."""
+        assert self._pending_events is not None
+        processed_ids = {
+            item.milestone_id
+            for item in self._pending_events[: self._pending_index]
+            if item.milestone_id is not None
+        }
+        processed_count = len(processed_ids)
+        message_event = self._pending_events[-1].event
+        due = [
+            item
+            for item in self.engine.due_milestones_for_event(self.scenario_id, event_number)
+            if int(item["id"]) not in processed_ids
+        ]
+        refreshed = [
+            _PendingEvent(
+                event=ChatEvent(
+                    target_id=self._expected_identity.target_id,
+                    event_number=event_number,
+                    event_index=processed_count + index,
+                    sender=self.sender,
+                    message=str(milestone["message"]),
+                    kind=SimulatedEventKind.MILESTONE,
+                ),
+                milestone_id=int(milestone["id"]),
+                one_time=milestone["repeat_every"] is None,
+                milestone_snapshot=milestone,
+            )
+            for index, milestone in enumerate(due, start=1)
+        ]
+        refreshed.append(
+            _PendingEvent(
+                event=ChatEvent(
+                    target_id=message_event.target_id,
+                    event_number=message_event.event_number,
+                    event_index=processed_count + len(refreshed) + 1,
+                    sender=message_event.sender,
+                    message=message_event.message,
+                    kind=message_event.kind,
+                )
+            )
+        )
+        self._pending_events = tuple(refreshed)
         self._pending_index = 0
 
     def _emit_and_record(self, event: ChatEvent) -> ChatEvent:
