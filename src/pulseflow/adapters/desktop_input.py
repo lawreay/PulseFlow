@@ -50,8 +50,8 @@ class WindowsDesktopInput:
                 return None
             time.sleep(0.15)
             handle = int(ctypes.windll.user32.GetForegroundWindow())
-            title = self._window_title(handle)
-            if handle and title:
+            title = self._window_title(handle) or "(untitled window)"
+            if handle:
                 try:
                     self._captured.put_nowait(
                         CapturedTarget(int(x), int(y), handle, title)
@@ -92,7 +92,8 @@ class WindowsDesktopInput:
 
         pyautogui.click(target.x, target.y)
         active_handle = int(user32.GetForegroundWindow())
-        if active_handle != target.window_handle:
+        active_title = self._window_title(active_handle)
+        if active_handle != target.window_handle or active_title != target.window_title:
             raise RuntimeError(
                 "The captured application is no longer the active target. "
                 "Capture the input box again."
