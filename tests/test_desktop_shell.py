@@ -212,6 +212,7 @@ def test_library_deletion_refreshes_milestone_scenario_selection(tmp_path, qapp)
     assert window.milestone_page.milestone_list.count() == 0
     window.close()
 
+
 def test_message_library_edit_preserves_milestone_draft(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Draft preservation")
@@ -229,4 +230,3 @@ def test_message_library_edit_preserves_milestone_draft(tmp_path, qapp) -> None:
     assert page.message_edit.toPlainText() == "Draft message"
     assert page.selected_scenario_id == scenario_id
     window.close()
-
