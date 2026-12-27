@@ -63,6 +63,7 @@
   - [x] Message library category/message management and TXT/CSV import/export UI
   - [x] Simulation controls and per-target worker threads
   - [x] Live persisted event history
+  - [x] Scenario milestone management UI (create, edit, enable/disable, priority, repeat interval, delete)
   - [x] Emergency-stop and reset controls
 - [ ] Accessibility and keyboard navigation review
 
