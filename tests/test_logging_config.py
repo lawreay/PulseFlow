@@ -52,3 +52,15 @@ def test_uncaught_exceptions_are_logged_and_still_reach_previous_hook(
     assert "Uncaught application exception" in log_path.read_text(encoding="utf-8")
     assert len(previous_calls) == 1
     assert previous_calls[0][1] is error
+
+
+def test_logging_failure_falls_back_to_stderr_without_raising(tmp_path, capsys) -> None:
+    logger = logging.getLogger("pulseflow")
+    (tmp_path / "logs").write_text("not a directory", encoding="utf-8")
+
+    log_path = configure_logging(tmp_path)
+    logger.info("Application still starts")
+
+    assert log_path == tmp_path / "logs" / "pulseflow.log"
+    assert any(isinstance(handler, logging.StreamHandler) for handler in logger.handlers)
+    assert "File logging unavailable; using stderr" in capsys.readouterr().err
