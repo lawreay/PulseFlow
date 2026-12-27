@@ -1,19 +1,20 @@
 # PulseFlow Architecture
 
 ## Overview
-PulseFlow is a local-first Windows desktop application with two user-facing areas:
-- Live Session: choose a category or a configured sequence, capture a desktop input, configure bounded timing and message limits, then send messages.
+PulseFlow is a local-first Windows desktop application with three user-facing workspaces:
+- Live Session: choose a category, capture a desktop input, configure bounded timing and message limits, then send messages.
 - Message Library: manage categories and messages, including TXT/CSV import and export.
+- Sequences: create named sequences and edit ordered category steps, repeats, and conditional insertion thresholds.
 
 ## Layers
-- UI: PySide6 main window and reusable library page. QTimer schedules session ticks on the GUI thread.
-- Application services: a small composition root creates the SQLite database, category repository, and import/export service.
+- UI: PySide6 main window, reusable library page, and sequence editor page. QTimer schedules session ticks on the GUI thread.
+- Application services: a composition root creates the SQLite database, category repository, sequence repository, and import/export service.
 - Session service: LiveSessionController loads the selected category's messages, delegates random choice, and invokes an injected send callback.
 - Selection service: RandomMessageSelector uses a secure random source by default and avoids immediate repeats when alternatives exist.
 - Sequence service: SequenceEngine advances through ordered category steps, supports bounded consecutive repeats, and defers conditional steps until their successful-send threshold is reached without blocking later regular steps. A due conditional step is inserted at its configured position before the next send. It advances only after the caller confirms a successful send. The engine is pure Python and has no UI, database, or desktop-automation dependency.
 - Scheduling service: IntervalScheduler returns a fixed delay or a uniformly random delay within inclusive configured bounds. Both bounds must remain between 10 and 120 seconds. It does not own timers or session state; the UI integration will apply each returned delay to the existing QTimer.
 - Desktop adapter: WindowsDesktopInput captures one global left click while the app is minimised. It records click coordinates plus the foreground window handle, title, and bounds. Before clicking, it restores the target only if minimised, foregrounds it, and verifies its identity and bounds. After clicking, it verifies the target again before pasting and pressing Enter.
-- Persistence: SQLite stores categories, messages, named sequences, and ordered sequence steps under the per-user application data directory. Sequence editing UI and Live Session integration are not implemented yet.
+- Persistence: SQLite stores categories, messages, named sequences, and ordered sequence steps under the per-user application data directory. The sequence editor persists changes immediately. Live Session integration is not implemented yet.
 
 ## Safety and failure handling
 - Target capture is explicit, times out after 20 seconds, and no global input listener runs outside capture mode.
@@ -30,4 +31,4 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 Fresh installations create the current category, message, app-settings, sequence, and sequence-step tables. Older installations may already contain scenario, milestone, and simulator tables; upgrades preserve those tables and their data but the current application no longer imports or uses them. Historical migrations remain available for upgrades from older schema versions.
 
 ## Testing
-Pure selection, sequence, interval, and session behaviour is tested without desktop automation. Windows target capture and real input submission require manual verification on Windows against a private test destination.
+Pure selection, sequence, interval, and session behaviour plus sequence editor persistence are tested without desktop automation. Windows target capture and real input submission require manual verification on Windows against a private test destination.
