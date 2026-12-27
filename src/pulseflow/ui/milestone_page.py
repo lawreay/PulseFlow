@@ -34,6 +34,7 @@ class MilestonePage(QWidget):
         super().__init__()
         self.services = services
         self._milestone_id: int | None = None
+        self._loaded_numeric_values: tuple[int, int | None, int] | None = None
         self._locked = False
         self._build_ui()
         self.refresh()
@@ -74,6 +75,7 @@ class MilestonePage(QWidget):
         self.milestone_list.clearSelection()
         self.milestone_list.blockSignals(False)
         self._milestone_id = None
+        self._loaded_numeric_values = None
         self.name_edit.clear()
         self.message_edit.clear()
         self.trigger_spin.setValue(1)
@@ -94,14 +96,31 @@ class MilestonePage(QWidget):
             raise ValueError("Milestone name cannot be empty")
         if not message:
             raise ValueError("Milestone message cannot be empty")
-        repeat_every = self.repeat_spin.value() or None
+        trigger_at = self._value_or_original(
+            self.trigger_spin.value(),
+            self._loaded_numeric_values[0] if self._loaded_numeric_values else None,
+            1,
+            self._MAX_UI_INTEGER,
+        )
+        repeat_every = self._value_or_original(
+            self.repeat_spin.value(),
+            self._loaded_numeric_values[1] if self._loaded_numeric_values else None,
+            0,
+            self._MAX_UI_INTEGER,
+        )
+        priority = self._value_or_original(
+            self.priority_spin.value(),
+            self._loaded_numeric_values[2] if self._loaded_numeric_values else None,
+            self._MIN_UI_INTEGER,
+            self._MAX_UI_INTEGER,
+        )
         values = (
             name,
-            self.trigger_spin.value(),
+            trigger_at,
             repeat_every,
             message,
             self.enabled_check.isChecked(),
-            self.priority_spin.value(),
+            priority,
         )
         if self._milestone_id is None:
             milestone_id = self.services.scenarios.add_milestone(scenario_id, *values)
@@ -112,6 +131,18 @@ class MilestonePage(QWidget):
         self._select_milestone(milestone_id)
         self.status_label.setText("Milestone saved.")
         return milestone_id
+
+    @staticmethod
+    def _value_or_original(
+        displayed_value: int,
+        original_value: int | None,
+        minimum: int,
+        maximum: int,
+    ) -> int | None:
+        if original_value is None:
+            return None if displayed_value == 0 and minimum == 0 else displayed_value
+        original_display = min(max(original_value, minimum), maximum)
+        return original_value if displayed_value == original_display else displayed_value
 
     def delete_selected_milestone(self, confirm: bool = False) -> bool:
         self._require_unlocked()
@@ -174,13 +205,23 @@ class MilestonePage(QWidget):
             for row in self.services.scenarios.list_milestones(self.selected_scenario_id)
             if int(row["id"]) == milestone_id
         )
+        original_trigger = int(milestone["trigger_at"])
+        original_repeat = (
+            int(milestone["repeat_every"]) if milestone["repeat_every"] is not None else None
+        )
+        original_priority = int(milestone["priority"])
+        self._loaded_numeric_values = (
+            original_trigger,
+            original_repeat,
+            original_priority,
+        )
         self._milestone_id = milestone_id
         self.name_edit.setText(str(milestone["name"]))
         self.message_edit.setPlainText(str(milestone["message"]))
-        self.trigger_spin.setValue(int(milestone["trigger_at"]))
-        self.repeat_spin.setValue(int(milestone["repeat_every"] or 0))
+        self.trigger_spin.setValue(original_trigger)
+        self.repeat_spin.setValue(original_repeat or 0)
         self.enabled_check.setChecked(bool(milestone["enabled"]))
-        self.priority_spin.setValue(int(milestone["priority"]))
+        self.priority_spin.setValue(original_priority)
         self.status_label.setText("Milestone configuration")
         self._refresh_controls()
 
