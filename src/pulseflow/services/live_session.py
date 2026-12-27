@@ -1,11 +1,12 @@
-"""Small controller for category-based random live sessions."""
+"""Small controller for bounded category-based and sequence live sessions."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
 from pulseflow.services.random_message_selector import RandomMessageSelector
+from pulseflow.services.sequence_engine import SequenceEngine, SequenceStep
 
 
 class MessageSource(Protocol):
@@ -14,7 +15,7 @@ class MessageSource(Protocol):
 
 
 class LiveSessionController:
-    """Select and send one random message per caller-driven timer tick."""
+    """Select and send one message per caller-driven timer tick."""
 
     MAX_MESSAGES_PER_SESSION = 30
 
@@ -33,6 +34,7 @@ class LiveSessionController:
         self._selector = selector or RandomMessageSelector()
         self._max_messages = max_messages
         self._category_id: int | None = None
+        self._sequence_engine: SequenceEngine | None = None
         self._sent_count = 0
         self._active = False
 
@@ -48,26 +50,50 @@ class LiveSessionController:
     def remaining(self) -> int:
         return self._max_messages - self._sent_count
 
+    @property
+    def sequence_complete(self) -> bool:
+        return self._sequence_engine is not None and self._sequence_engine.complete
+
     def start(self, category_id: int) -> None:
-        """Validate the selected category and initialise a fresh session."""
+        """Start a random session from one category."""
         if category_id < 1:
             raise ValueError("A valid category must be selected")
         if not self._message_source.list_messages(category_id):
             raise ValueError("The selected category has no messages")
         self._category_id = category_id
+        self._sequence_engine = None
+        self._reset_session()
+
+    def start_sequence(self, steps: Sequence[SequenceStep]) -> None:
+        """Start a sequence after validating its steps and referenced categories."""
+        engine = SequenceEngine(steps)
+        category_ids = {step.category_id for step in steps}
+        for category_id in category_ids:
+            if not self._message_source.list_messages(category_id):
+                raise ValueError(f"Sequence category {category_id} has no messages")
+        self._category_id = None
+        self._sequence_engine = engine
+        self._reset_session()
+
+    def _reset_session(self) -> None:
         self._sent_count = 0
         self._selector.reset()
         self._active = True
 
     def send_next(self) -> str | None:
-        """Send one selected message; return None when inactive or exhausted."""
-        if not self._active or self._category_id is None:
+        """Send one message and commit sequence progress only after success."""
+        if not self._active:
             return None
         if self._sent_count >= self._max_messages:
             self.stop()
             return None
 
-        messages = self._message_source.list_messages(self._category_id)
+        category_id = self._next_category_id()
+        if category_id is None:
+            self.stop()
+            return None
+
+        messages = self._message_source.list_messages(category_id)
         if not messages:
             self.stop()
             raise ValueError("The selected category no longer has messages")
@@ -79,10 +105,18 @@ class LiveSessionController:
         except Exception:
             self.stop()
             raise
+
+        if self._sequence_engine is not None:
+            self._sequence_engine.mark_sent()
         self._sent_count += 1
-        if self._sent_count >= self._max_messages:
+        if self._sent_count >= self._max_messages or self.sequence_complete:
             self.stop()
         return content
+
+    def _next_category_id(self) -> int | None:
+        if self._sequence_engine is not None:
+            return self._sequence_engine.next_category_id(self._sent_count)
+        return self._category_id
 
     def stop(self) -> None:
         """Stop the session immediately."""

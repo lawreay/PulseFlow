@@ -2,19 +2,19 @@
 
 ## Overview
 PulseFlow is a local-first Windows desktop application with three user-facing workspaces:
-- Live Session: choose a category, capture a desktop input, configure bounded timing and message limits, then send messages.
+- Live Session: choose a random category or saved sequence, capture a desktop input, configure bounded timing and message limits, then send messages.
 - Message Library: manage categories and messages, including TXT/CSV import and export.
 - Sequences: create named sequences and edit ordered category steps, repeats, and conditional insertion thresholds.
 
 ## Layers
 - UI: PySide6 main window, reusable library page, and sequence editor page. QTimer schedules session ticks on the GUI thread.
 - Application services: a composition root creates the SQLite database, category repository, sequence repository, and import/export service.
-- Session service: LiveSessionController loads the selected category's messages, delegates random choice, and invokes an injected send callback.
+- Session service: LiveSessionController loads messages from the selected category or the next eligible category in a saved sequence, delegates random choice, and invokes an injected send callback. Sequence progress is committed only after the desktop send callback succeeds.
 - Selection service: RandomMessageSelector uses a secure random source by default and avoids immediate repeats when alternatives exist.
 - Sequence service: SequenceEngine advances through ordered category steps, supports bounded consecutive repeats, and defers conditional steps until their successful-send threshold is reached without blocking later regular steps. A due conditional step is inserted at its configured position before the next send. It advances only after the caller confirms a successful send. The engine is pure Python and has no UI, database, or desktop-automation dependency.
 - Scheduling service: IntervalScheduler returns a fixed delay or a uniformly random delay within inclusive configured bounds. Both bounds must remain between 10 and 120 seconds. It does not own timers or session state; the UI integration will apply each returned delay to the existing QTimer.
 - Desktop adapter: WindowsDesktopInput captures one global left click while the app is minimised. It records click coordinates plus the foreground window handle, title, and bounds. Before clicking, it restores the target only if minimised, foregrounds it, and verifies its identity and bounds. After clicking, it verifies the target again before pasting and pressing Enter.
-- Persistence: SQLite stores categories, messages, named sequences, and ordered sequence steps under the per-user application data directory. The sequence editor persists changes immediately. Live Session integration is not implemented yet.
+- Persistence: SQLite stores categories, messages, named sequences, and ordered sequence steps under the per-user application data directory. The sequence editor persists changes immediately. Live Session supports category and saved-sequence sources. Variable interval scheduling is not integrated yet.
 
 ## Safety and failure handling
 - Target capture is explicit, times out after 20 seconds, and no global input listener runs outside capture mode.

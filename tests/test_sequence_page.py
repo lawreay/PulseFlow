@@ -95,3 +95,20 @@ def test_sequence_page_exposes_accessible_editor_controls(tmp_path, qapp) -> Non
     assert page.add_step_button.accessibleName() == "Add category step to sequence"
 
     page.close()
+
+
+def test_sequence_editor_locks_mutations_during_a_live_session(tmp_path, qapp) -> None:
+    page = SequencePage(build_application_services(tmp_path))
+    page.set_locked(True)
+
+    assert page.add_sequence_button.isEnabled() is False
+    assert page.add_step_button.isEnabled() is False
+    assert page.category_combo.isEnabled() is False
+    assert page.repeat_spin.isEnabled() is False
+
+    with pytest.raises(RuntimeError, match="locked"):
+        page.add_sequence("Blocked while sending")
+
+    page.set_locked(False)
+    assert page.add_sequence_button.isEnabled() is True
+    page.close()

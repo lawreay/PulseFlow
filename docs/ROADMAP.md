@@ -29,7 +29,7 @@
 - [x] Pure fixed and randomized interval scheduler with a 10-second minimum
 - [x] Persist named sequences and ordered steps in SQLite
 - [x] Build sequence editor UI
-- [ ] Integrate sequence execution into Live Session
+- [x] Integrate sequence execution into Live Session
 - [ ] Integrate fixed/random interval scheduling into Live Session
 - [ ] Sequential management of multiple independently captured targets
 - [ ] Reliable visual input-control selection and target revalidation
