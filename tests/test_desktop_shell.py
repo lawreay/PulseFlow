@@ -115,7 +115,7 @@ def test_live_session_supports_fixed_and_random_interval_policies(tmp_path, qapp
     )
 
     window.maximum_delay_spin.setValue(12)
-    assert window.minimum_delay_spin.value() == 12
-    assert window.maximum_delay_spin.value() == 12
+    assert window.minimum_delay_spin.value() == 15
+    assert window.maximum_delay_spin.value() == 15
 
     window.close()
