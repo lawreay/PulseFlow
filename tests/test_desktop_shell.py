@@ -89,6 +89,8 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     services.scenarios.create_scenario("Live scenario", category_id)
     window = MainWindow(services)
     window.WORKER_INTERVAL_MS = 20
+    # Keep this lifecycle test independent of the event-limit pause behavior.
+    window.max_events_spin.setValue(100_000)
     target_id = window.add_target("Live target")
 
     window.start_button.click()
@@ -102,11 +104,24 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     assert window.scenario_page.save_scenario_button.isEnabled() is False
 
     window.pause_button.click()
-    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused")
-    assert window.resume_button.isEnabled()
+    assert wait_until(
+        lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused"
+    ), (
+        f"pause did not complete: state={window._safety_states.get(target_id)}, "
+        f"events={services.event_history.count_for_target(target_id)}"
+    )
+    assert window.resume_button.isEnabled(), (
+        f"resume unavailable: state={window._safety_states.get(target_id)}, "
+        f"events={services.event_history.count_for_target(target_id)}"
+    )
 
     window.resume_button.click()
-    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "running")
+    assert wait_until(
+        lambda: window._safety_states.get(target_id, ("", ""))[0] == "running"
+    ), (
+        f"resume did not complete: state={window._safety_states.get(target_id)}, "
+        f"events={services.event_history.count_for_target(target_id)}"
+    )
 
     window.stop_button.click()
     assert wait_until(
