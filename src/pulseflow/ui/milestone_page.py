@@ -218,10 +218,19 @@ class MilestonePage(QWidget):
         self._milestone_id = milestone_id
         self.name_edit.setText(str(milestone["name"]))
         self.message_edit.setPlainText(str(milestone["message"]))
-        self.trigger_spin.setValue(original_trigger)
-        self.repeat_spin.setValue(original_repeat or 0)
+        # QSpinBox is backed by a signed 32-bit integer on Windows. Keep the
+        # original 64-bit values in _loaded_numeric_values and clamp only the
+        # displayed values; save_milestone preserves untouched originals.
+        self.trigger_spin.setValue(
+            min(max(original_trigger, 1), self._MAX_UI_INTEGER)
+        )
+        self.repeat_spin.setValue(
+            min(max(original_repeat or 0, 0), self._MAX_UI_INTEGER)
+        )
         self.enabled_check.setChecked(bool(milestone["enabled"]))
-        self.priority_spin.setValue(original_priority)
+        self.priority_spin.setValue(
+            min(max(original_priority, self._MIN_UI_INTEGER), self._MAX_UI_INTEGER)
+        )
         self.status_label.setText("Milestone configuration")
         self._refresh_controls()
 
