@@ -454,6 +454,7 @@ class ScenarioPage(QWidget):
 
         footer = QHBoxLayout()
         self.status_label = QLabel("New scenario")
+        self.status_label.setAccessibleName("Scenario editor status")
         self.status_label.setObjectName("muted")
         self.save_scenario_button = QPushButton("Save scenario")
         self.save_scenario_button.setObjectName("primary-button")
