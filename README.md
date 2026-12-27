@@ -20,7 +20,7 @@ PulseFlow is a Windows 10/11 desktop tool for sending reusable messages from a l
 - No immediate repeat when the selected category has alternatives.
 - Sequence progress advances only after a successful desktop send.
 - Multiple targets are processed sequentially, never concurrently.
-- PulseFlow raises captured target windows above its own window, restores minimised targets, and recalculates captured click positions after a target window moves or resizes. Page-level scrolling or layout changes still require recapture.
+- PulseFlow raises captured target windows above its own window, restores minimised targets, and recalculates captured click positions within the target client area after a window moves or resizes. Page-level scrolling or layout changes still require recapture.
 - Runtime errors trigger an audible system alert and stop the active session.
 - Target handle and title are verified before and after the click; current window bounds remap the saved point after movement or resizing. A failed target check stops the session before paste or submit.
 - No account passwords, cookies, tokens, or platform credentials are stored.
