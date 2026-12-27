@@ -123,7 +123,6 @@ def test_loading_and_saving_preserves_large_valid_values(tmp_path, qapp) -> None
     page.close()
 
 
-
 def test_editing_preserves_values_beyond_qspinbox_integer_range(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     scenario_id = _scenario(services, "64-bit values scenario")
