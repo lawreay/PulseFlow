@@ -217,7 +217,7 @@ def test_migrations_four_and_five_backfill_categories_and_add_event_history(tmp_
     assert milestones[0]["priority"] == 0
     assert scenarios.list_category_ids(1) == [1]
     with database.transaction() as db:
-        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 5
+        assert db.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 6
         table = db.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
             ("simulation_events",),
