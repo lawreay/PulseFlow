@@ -11,6 +11,7 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 - Session service: LiveSessionController loads the selected category's messages, delegates random choice, and invokes an injected send callback.
 - Selection service: RandomMessageSelector uses a secure random source by default and avoids immediate repeats when alternatives exist.
 - Sequence service: SequenceEngine advances through ordered category steps, supports bounded consecutive repeats, and defers conditional steps until their successful-send threshold is reached without blocking later regular steps. A due conditional step is inserted at its configured position before the next send. It advances only after the caller confirms a successful send. The engine is pure Python and has no UI, database, or desktop-automation dependency.
+- Scheduling service: IntervalScheduler returns a fixed delay or a uniformly random delay within inclusive configured bounds. Both bounds must remain between 10 and 120 seconds. It does not own timers or session state; the UI integration will apply each returned delay to the existing QTimer.
 - Desktop adapter: WindowsDesktopInput captures one global left click while the app is minimised. It records click coordinates plus the foreground window handle, title, and bounds. Before clicking, it restores the target only if minimised, foregrounds it, and verifies its identity and bounds. After clicking, it verifies the target again before pasting and pressing Enter.
 - Persistence: SQLite stores categories and messages under the per-user application data directory. Sequence persistence and editor UI are not implemented yet.
 
@@ -21,7 +22,7 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 - The captured window handle, title, and bounds are checked before sending. A maximised target is not unmaximised; a minimised target is restored. The target is foregrounded and verified before the captured point is clicked, then verified again before clipboard paste and Enter. Activation failure aborts without pasting.
 - Point-based capture cannot detect page-level scrolling or dynamic layout changes; users must recapture after those changes.
 - A target mismatch or automation exception stops the timer and session.
-- Sessions and sequence plans are capped at 30 sends. The existing live workflow cannot run faster than one message every 10 seconds.
+- Sessions and sequence plans are capped at 30 sends. Fixed and randomized delays cannot be configured below 10 seconds or above 120 seconds.
 - The user can stop a session at any time.
 - The app does not store platform credentials, cookies, or tokens.
 
@@ -29,4 +30,4 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 Fresh installations create only the current category, message, and app-settings tables. Older installations may already contain scenario, milestone, and simulator tables; upgrades preserve those tables and their data but the current application no longer imports or uses them. Historical migrations remain available for upgrades from older schema versions.
 
 ## Testing
-Pure selection, sequence, and session behaviour is tested without desktop automation. Windows target capture and real input submission require manual verification on Windows against a private test destination.
+Pure selection, sequence, interval, and session behaviour is tested without desktop automation. Windows target capture and real input submission require manual verification on Windows against a private test destination.
