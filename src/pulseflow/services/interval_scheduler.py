@@ -29,15 +29,11 @@ class IntervalSchedule:
         if not isinstance(self.mode, IntervalMode):
             raise ValueError("Interval mode must be fixed or random")
         if not (
-            self.MINIMUM_ALLOWED_SECONDS
-            <= self.minimum_seconds
-            <= self.MAXIMUM_ALLOWED_SECONDS
+            self.MINIMUM_ALLOWED_SECONDS <= self.minimum_seconds <= self.MAXIMUM_ALLOWED_SECONDS
         ):
             raise ValueError("Minimum interval must be between 10 and 120 seconds")
         if not (
-            self.MINIMUM_ALLOWED_SECONDS
-            <= self.maximum_seconds
-            <= self.MAXIMUM_ALLOWED_SECONDS
+            self.MINIMUM_ALLOWED_SECONDS <= self.maximum_seconds <= self.MAXIMUM_ALLOWED_SECONDS
         ):
             raise ValueError("Maximum interval must be between 10 and 120 seconds")
         if self.minimum_seconds > self.maximum_seconds:
