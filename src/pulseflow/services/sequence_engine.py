@@ -41,10 +41,7 @@ class SequenceEngine:
             raise ValueError("A sequence must contain at least one step")
         planned_before_step = 0
         for step in steps:
-            if (
-                step.after_sent_count is not None
-                and step.after_sent_count > planned_before_step
-            ):
+            if step.after_sent_count is not None and step.after_sent_count > planned_before_step:
                 raise ValueError(
                     "Conditional send count cannot exceed sends scheduled before its step"
                 )
