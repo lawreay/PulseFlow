@@ -69,3 +69,7 @@ def test_live_session_can_be_stopped_immediately() -> None:
 
     assert session.send_next() is None
     assert sent == []
+
+def test_live_session_rejects_limits_above_product_cap() -> None:
+    with pytest.raises(ValueError, match="between 1 and 30"):
+        LiveSessionController(FakeMessageSource([{"id": 1, "content": "A"}]), lambda _text: None, max_messages=31)
