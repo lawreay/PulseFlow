@@ -96,7 +96,6 @@ def test_live_session_stops_when_desktop_sender_fails() -> None:
     assert session.sent_count == 0
 
 
-
 class MultiCategoryMessageSource:
     def __init__(self, categories: dict[int, list[dict[str, object]]]) -> None:
         self.categories = categories
@@ -131,8 +130,6 @@ def test_live_session_executes_saved_sequence_in_order() -> None:
 
 
 def test_live_session_defers_conditional_sequence_step_until_due() -> None:
-    from pulseflow.services.sequence_engine import SequenceStep
-
     source = MultiCategoryMessageSource(
         {
             3: [{"id": 1, "content": "Regular"}],
@@ -158,8 +155,6 @@ def test_live_session_defers_conditional_sequence_step_until_due() -> None:
 
 
 def test_live_session_sequence_respects_session_message_limit() -> None:
-    from pulseflow.services.sequence_engine import SequenceStep
-
     source = MultiCategoryMessageSource({3: [{"id": 1, "content": "Regular"}]})
     sent: list[str] = []
     session = LiveSessionController(source, sent.append, max_messages=2)
@@ -174,8 +169,6 @@ def test_live_session_sequence_respects_session_message_limit() -> None:
 
 
 def test_live_session_rejects_sequence_categories_without_messages() -> None:
-    from pulseflow.services.sequence_engine import SequenceStep
-
     session = LiveSessionController(MultiCategoryMessageSource({}), lambda _text: None)
 
     with pytest.raises(ValueError, match="category 9 has no messages"):
@@ -185,8 +178,6 @@ def test_live_session_rejects_sequence_categories_without_messages() -> None:
 
 
 def test_live_session_does_not_commit_sequence_step_when_sender_fails() -> None:
-    from pulseflow.services.sequence_engine import SequenceStep
-
     def fail_send(_text: str) -> None:
         raise RuntimeError("target window changed")
 
