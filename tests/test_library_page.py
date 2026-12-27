@@ -80,7 +80,7 @@ def test_library_page_keeps_multiline_messages_in_csv(tmp_path, qapp) -> None:
     page.close()
 
 
-def test_library_page_locks_mutations_while_a_simulation_is_active(tmp_path, qapp) -> None:
+def test_library_page_locks_mutations_during_a_live_session(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     page = LibraryPage(services)
     category_id = page.add_category("Locked")
@@ -91,7 +91,7 @@ def test_library_page_locks_mutations_while_a_simulation_is_active(tmp_path, qap
     assert page.import_button.isEnabled() is False
     assert page.export_button.isEnabled() is True
     with pytest.raises(RuntimeError, match="locked"):
-        page.add_message("Cannot change active scenario data")
+        page.add_message("Cannot change the library during a live session")
 
     page.set_locked(False)
     assert page.add_message_button.isEnabled() is True
