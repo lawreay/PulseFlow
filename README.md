@@ -1,6 +1,6 @@
 # PulseFlow
 
-PulseFlow is a Windows desktop tool for sending randomly selected messages from a chosen category into a user-selected desktop text input.
+PulseFlow is a Windows 10/11 desktop tool for sending randomly selected messages from a chosen category into a user-selected desktop text input.
 
 ## Core workflow
 1. Create message categories and add reusable messages.
