@@ -10,13 +10,19 @@ from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
 
 
 class FakeUser32:
-    def __init__(self, *, activation_succeeds: bool = True) -> None:
+    def __init__(
+        self, *, activation_succeeds: bool = True, is_minimized: bool = False
+    ) -> None:
         self.foreground = 10
         self.activation_succeeds = activation_succeeds
+        self.is_minimized = is_minimized
         self.calls: list[tuple[object, ...]] = []
 
     def IsWindow(self, handle: int) -> bool:
         return handle == 42
+
+    def IsIconic(self, _handle: int) -> bool:
+        return self.is_minimized
 
     def ShowWindow(self, handle: int, command: int) -> int:
         self.calls.append(("show", handle, command))
@@ -80,7 +86,7 @@ def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
         ("hotkey", "ctrl", "v"),
         ("press", "enter"),
     ]
-    assert user32.calls[:2] == [("show", 42, 9), ("activate", 42)]
+    assert user32.calls == [("activate", 42)]
 
 
 def test_send_aborts_without_clicking_if_target_cannot_be_activated(monkeypatch) -> None:
@@ -164,3 +170,14 @@ def test_send_rejects_window_that_moved_before_activation(monkeypatch) -> None:
         WindowsDesktopInput().send_text(target(), "Hello")
 
     assert not any(call[0] == "click" for call in calls)
+
+
+
+def test_minimized_target_is_restored_before_activation(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32(is_minimized=True)
+    install_input_stubs(monkeypatch, user32, calls)
+
+    WindowsDesktopInput().send_text(target(), "Hello")
+
+    assert user32.calls[:2] == [("show", 42, 9), ("activate", 42)]
