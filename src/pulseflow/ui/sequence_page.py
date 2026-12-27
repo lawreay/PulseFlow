@@ -270,7 +270,8 @@ class SequencePage(QWidget):
         self.step_list = QListWidget()
         self.step_list.setAccessibleName("Ordered sequence steps")
         self.step_list.setAccessibleDescription(
-            "Steps are ordered. Conditional steps are inserted when their send-count trigger is reached."
+            "Steps are ordered. Conditional steps are inserted "
+            "when their send-count trigger is reached."
         )
         step_title.setBuddy(self.step_list)
         self.step_list.currentRowChanged.connect(self._load_selected_step)
