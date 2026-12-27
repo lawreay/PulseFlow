@@ -44,5 +44,10 @@ def test_upgrade_preserves_legacy_simulator_tables(tmp_path) -> None:
     tables = _table_names(database)
 
     assert {
-        "scenarios", "milestones", "simulation_events", "app_settings", "sequences", "sequence_steps"
+        "scenarios",
+        "milestones",
+        "simulation_events",
+        "app_settings",
+        "sequences",
+        "sequence_steps",
     } <= tables
