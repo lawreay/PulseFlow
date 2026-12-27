@@ -2,7 +2,7 @@
 
 PulseFlow is a Windows-first desktop application for managing reusable message libraries and running controlled chat simulations in software environments owned or operated by the user.
 
- > Development status: Phase 5 — release hardening.
+> Development status: Phase 5 — release hardening.
 
 ## Version 1 scope
 - Start with five preconfigured message categories and example entries on a fresh install; existing libraries are preserved.
