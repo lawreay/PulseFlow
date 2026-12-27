@@ -68,6 +68,7 @@ class MainWindow(QMainWindow):
         header.addStretch(1)
         self.session_status = QLabel("Session stopped")
         self.session_status.setObjectName("session-status")
+        self.session_status.setAccessibleName("Session status")
         header.addWidget(self.session_status)
         layout.addLayout(header)
 
@@ -97,6 +98,7 @@ class MainWindow(QMainWindow):
         category_label.setObjectName("field-label")
         self.category_combo = QComboBox()
         self.category_combo.setAccessibleName("Message category")
+        category_label.setBuddy(self.category_combo)
         self.category_combo.setMinimumHeight(38)
         panel_layout.addWidget(category_label)
         panel_layout.addWidget(self.category_combo)
@@ -109,6 +111,7 @@ class MainWindow(QMainWindow):
         self.capture_target_button = QPushButton("Capture input box")
         self.capture_target_button.setObjectName("quiet-button")
         self.capture_target_button.setAccessibleName("Capture target comment input box")
+        target_label.setBuddy(self.capture_target_button)
         self.capture_target_button.clicked.connect(self._begin_target_capture)
         target_header.addWidget(self.capture_target_button)
         panel_layout.addLayout(target_header)
@@ -117,6 +120,7 @@ class MainWindow(QMainWindow):
             "No target selected. Capture the input box in the app you want to use."
         )
         self.target_description.setWordWrap(True)
+        self.target_description.setAccessibleName("Captured target input")
         self.target_description.setObjectName("muted")
         self.target_description.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
@@ -132,6 +136,7 @@ class MainWindow(QMainWindow):
         self.delay_spin.setValue(20)
         self.delay_spin.setSuffix(" seconds")
         self.delay_spin.setAccessibleName("Delay between messages in seconds")
+        delay_label.setBuddy(self.delay_spin)
         delay_group.addWidget(delay_label)
         delay_group.addWidget(self.delay_spin)
         limit_group = QVBoxLayout()
@@ -141,6 +146,7 @@ class MainWindow(QMainWindow):
         self.limit_spin.setRange(1, self.MAXIMUM_SESSION_MESSAGES)
         self.limit_spin.setValue(10)
         self.limit_spin.setAccessibleName("Maximum messages per session")
+        limit_label.setBuddy(self.limit_spin)
         limit_group.addWidget(limit_label)
         limit_group.addWidget(self.limit_spin)
         settings.addLayout(delay_group)
@@ -152,9 +158,11 @@ class MainWindow(QMainWindow):
         actions = QHBoxLayout()
         self.start_button = QPushButton("Start session")
         self.start_button.setObjectName("primary-button")
+        self.start_button.setAccessibleName("Start random message session")
         self.start_button.clicked.connect(self.start_session)
         self.stop_button = QPushButton("Stop")
         self.stop_button.setObjectName("danger-button")
+        self.stop_button.setAccessibleName("Stop live message session")
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop_session)
         actions.addWidget(self.start_button)
@@ -164,6 +172,7 @@ class MainWindow(QMainWindow):
 
         self.activity_label = QLabel("0 messages sent")
         self.activity_label.setObjectName("muted")
+        self.activity_label.setAccessibleName("Messages sent in current session")
         panel_layout.addWidget(self.activity_label)
         live_layout.addWidget(panel)
         live_layout.addStretch(1)
