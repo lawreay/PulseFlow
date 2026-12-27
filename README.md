@@ -1,32 +1,32 @@
 # PulseFlow
 
-PulseFlow is a Windows-first desktop application for managing reusable message libraries and running controlled chat simulations in software environments owned or operated by the user.
+PulseFlow is a Windows desktop tool for sending randomly selected messages from a chosen category into a user-selected desktop text input.
 
-> Development status: Phase 5 — release hardening.
+## Core workflow
+1. Create message categories and add reusable messages.
+2. Import or export category messages as UTF-8 TXT or CSV.
+3. Open an app or browser page where you are authorised to post.
+4. Capture the target comment/message input by clicking it while PulseFlow is minimised.
+5. Choose a category, delay, and per-session message limit.
+6. Start the session. PulseFlow selects a random message, pastes it into the captured input, and submits it on each timer tick.
+7. Stop the session at any time.
 
-## Version 1 scope
-- Start with five preconfigured message categories and example entries on a fresh install; existing libraries are preserved.
-- Manage message categories and entries.
-- Import TXT/CSV messages, normalize them, and skip duplicates.
-- Export single-line messages to TXT; use CSV when messages contain embedded line breaks.
-- Configure scenarios with one or more ordered message categories.
-- Select messages sequentially or with seeded randomness across the combined category sequence.
-- Configure one-time and repeating event-count milestones with message content, enabled state, and priority.
-- Persist one-time milestone claims so repeated lookups and application restarts cannot trigger them again.
-- Run scenario-driven simulations in isolated local targets; all emitted events are visibly and structurally marked as simulated.
-- Verify target identity before each event and fail closed on identity changes.
-- Keep durable, target-scoped simulated event history in SQLite.
+## Built-in safeguards
+- Minimum interval: 10 seconds.
+- Maximum interval: 120 seconds.
+- Maximum session size: 30 messages.
+- No immediate repeat when the selected category has alternatives.
+- Target window is checked before each send; a missing or changed target stops the session.
+- No account passwords, cookies, tokens, or platform credentials are stored.
+- No background startup, hidden service, inbound comment reading, or cloud telemetry.
 
-## First-run experience
-A fresh installation includes General Chat, Questions, Positive Reactions, Short Replies, and Support and Help, with five sample messages in each. The starter pack is seeded once, only when the library is empty. Existing user content is never overwritten or mixed with sample data.
-
-## Explicit non-goals
-PulseFlow V1 will not automate public social-media comments, manufacture audience engagement, impersonate viewers, or distribute repetitive messages across public accounts. Platform integrations and post publishing are out of scope. The initial target adapter is a local simulator.
+Use only on accounts and destinations you own or are authorised to operate. Respect each platform's rules and avoid repetitive or unsolicited posting. Desktop UI automation can be affected by browser layout changes, focus, permissions, and platform updates.
 
 ## Technology
 - Python 3.11+
 - PySide6 desktop UI
-- SQLite persistence
+- SQLite local message library
+- Windows desktop input automation
 - pytest and Ruff
 
 ## Setup (Windows PowerShell)
@@ -41,7 +41,8 @@ PulseFlow V1 will not automate public social-media comments, manufacture audienc
 - Product specification: docs/PRODUCT_SPEC.md
 - Architecture: docs/ARCHITECTURE.md
 - Roadmap: docs/ROADMAP.md
+- Accessibility audit: docs/ACCESSIBILITY_AUDIT.md
 - Development guide: CONTRIBUTING.md
 
-## Current phase
-The local simulator now consumes the existing scenario engine. Each simulation tick emits all due milestone messages in priority order, followed by the selected scenario message. Multiple chat events may share one simulated event number and are ordered by event index. Each event is verified against the captured target identity immediately before emission. Durable event history is stored per target in SQLite. The safety state machine, emergency stop, and runner safety checks are implemented. The PySide6 dashboard is being delivered in small increments. No public-platform connection or posting capability exists.
+## Data compatibility
+Existing PulseFlow databases are upgraded in place. Legacy scenario, milestone, and simulator tables are left untouched so this refactor does not destroy previously stored data; the new application no longer exposes or uses those features.
