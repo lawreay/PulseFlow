@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -25,8 +25,6 @@ from pulseflow.app.container import ApplicationServices
 
 class MilestonePage(QWidget):
     """Create and maintain event-count milestone rules for saved scenarios."""
-
-    milestones_changed = Signal(int)
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -64,6 +62,9 @@ class MilestonePage(QWidget):
 
     def new_milestone(self) -> None:
         self._require_unlocked()
+        self._clear_form()
+
+    def _clear_form(self) -> None:
         self._milestone_id = None
         self.milestone_list.clearSelection()
         self.name_edit.clear()
@@ -103,7 +104,6 @@ class MilestonePage(QWidget):
         self.refresh(preferred_scenario_id=scenario_id)
         self._select_milestone(milestone_id)
         self.status_label.setText("Milestone saved.")
-        self.milestones_changed.emit(scenario_id)
         return milestone_id
 
     def delete_selected_milestone(self, confirm: bool = False) -> bool:
@@ -126,7 +126,6 @@ class MilestonePage(QWidget):
         self._load_milestones()
         self.status_label.setText("Milestone deleted.")
         if scenario_id is not None:
-            self.milestones_changed.emit(scenario_id)
         return True
 
     def _load_milestones(self, *_args: object) -> None:
@@ -149,7 +148,7 @@ class MilestonePage(QWidget):
                 )
                 item.setData(Qt.ItemDataRole.UserRole, int(milestone["id"]))
                 self.milestone_list.addItem(item)
-        self.new_milestone()
+        self._clear_form()
         self._refresh_controls()
 
     def _select_milestone(self, milestone_id: int) -> None:
@@ -164,7 +163,8 @@ class MilestonePage(QWidget):
         self, item: QListWidgetItem | None, *_args: object
     ) -> None:
         if item is None:
-            self.new_milestone()
+            self._clear_form()
+            self._refresh_controls()
             return
         milestone_id = int(item.data(Qt.ItemDataRole.UserRole))
         milestone = next(
