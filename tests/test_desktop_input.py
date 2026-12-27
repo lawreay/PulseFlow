@@ -10,9 +10,7 @@ from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
 
 
 class FakeUser32:
-    def __init__(
-        self, *, activation_succeeds: bool = True, is_minimized: bool = False
-    ) -> None:
+    def __init__(self, *, activation_succeeds: bool = True, is_minimized: bool = False) -> None:
         self.foreground = 10
         self.activation_succeeds = activation_succeeds
         self.is_minimized = is_minimized
