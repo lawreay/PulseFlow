@@ -48,9 +48,7 @@ def test_random_interval_stays_within_inclusive_bounds() -> None:
         (10, 20, IntervalMode.FIXED, "requires equal"),
     ],
 )
-def test_interval_schedule_rejects_invalid_configuration(
-    minimum, maximum, mode, message
-) -> None:
+def test_interval_schedule_rejects_invalid_configuration(minimum, maximum, mode, message) -> None:
     with pytest.raises(ValueError, match=message):
         IntervalSchedule(
             mode=mode,
@@ -69,7 +67,6 @@ def test_random_interval_can_use_the_same_lower_and_upper_bound() -> None:
     )
 
     assert scheduler.next_delay_seconds() == 15
-
 
 
 def test_interval_schedule_rejects_unknown_mode() -> None:
