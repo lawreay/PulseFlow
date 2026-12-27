@@ -54,7 +54,7 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     assert window.capture_target_button.accessibleName() == "Capture target comment input box"
     assert window.start_button.accessibleName() == "Start message session"
     assert window.stop_button.accessibleName() == "Stop live message session"
-    assert window.delay_spin.accessibleName() == "Delay between messages in seconds"
+    assert window.delay_spin.accessibleName() == "Fixed delay between messages in seconds"
     assert window.limit_spin.accessibleName() == "Maximum messages per session"
     assert "*:focus" in window.styleSheet()
 
@@ -83,5 +83,40 @@ def test_live_session_switches_between_category_and_saved_sequence_sources(tmp_p
     window.source_mode_combo.setCurrentIndex(window.source_mode_combo.findData("category"))
     assert window.category_combo.isHidden() is False
     assert window.sequence_combo.isHidden() is True
+
+    window.close()
+
+
+
+def test_live_session_supports_fixed_and_random_interval_policies(tmp_path, qapp) -> None:
+    from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule
+
+    window = MainWindow(build_application_services(tmp_path))
+
+    assert window.interval_mode_combo.accessibleName() == "Message interval mode"
+    assert window._build_interval_schedule() == IntervalSchedule(
+        mode=IntervalMode.FIXED,
+        minimum_seconds=20,
+        maximum_seconds=20,
+    )
+    assert window.session_timer.isSingleShot() is True
+
+    window.interval_mode_combo.setCurrentIndex(
+        window.interval_mode_combo.findData(IntervalMode.RANDOM.value)
+    )
+    window.minimum_delay_spin.setValue(15)
+    window.maximum_delay_spin.setValue(35)
+
+    assert window.fixed_delay_widget.isHidden() is True
+    assert window.random_interval_widget.isHidden() is False
+    assert window._build_interval_schedule() == IntervalSchedule(
+        mode=IntervalMode.RANDOM,
+        minimum_seconds=15,
+        maximum_seconds=35,
+    )
+
+    window.maximum_delay_spin.setValue(12)
+    assert window.minimum_delay_spin.value() == 12
+    assert window.maximum_delay_spin.value() == 12
 
     window.close()
