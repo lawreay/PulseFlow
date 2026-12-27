@@ -30,7 +30,7 @@ def test_conditional_step_waits_until_required_successful_sends() -> None:
     engine = SequenceEngine(
         [
             SequenceStep(category_id=1, repeat_count=2),
-            SequenceStep(category_id=9, after_sent_count=5),
+            SequenceStep(category_id=9, after_sent_count=2),
         ]
     )
 
@@ -39,10 +39,7 @@ def test_conditional_step_waits_until_required_successful_sends() -> None:
     assert engine.next_category_id(1) == 1
     engine.mark_sent()
 
-    assert engine.next_category_id(2) is None
-    assert engine.complete is False
-    assert engine.next_category_id(4) is None
-    assert engine.next_category_id(5) == 9
+    assert engine.next_category_id(2) == 9
     engine.mark_sent()
     assert engine.complete is True
 
@@ -129,3 +126,14 @@ def test_sequence_rejects_negative_sent_count() -> None:
 
     with pytest.raises(ValueError, match="cannot be negative"):
         engine.next_category_id(-1)
+
+
+
+def test_sequence_rejects_a_conditional_step_that_can_never_be_reached() -> None:
+    with pytest.raises(ValueError, match="cannot exceed sends scheduled before"):
+        SequenceEngine(
+            [
+                SequenceStep(category_id=1, repeat_count=2),
+                SequenceStep(category_id=9, after_sent_count=3),
+            ]
+        )
