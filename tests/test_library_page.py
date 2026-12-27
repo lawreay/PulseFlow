@@ -16,9 +16,7 @@ def test_library_page_manages_categories_and_messages(tmp_path, qapp) -> None:
     assert page.category_list.count() == starter_category_count + 1
 
     page.rename_selected_category("Campus notices")
-    renamed = next(
-        item for item in services.library.list_categories() if item["id"] == category_id
-    )
+    renamed = next(item for item in services.library.list_categories() if item["id"] == category_id)
     assert renamed["name"] == "Campus notices"
 
     message_id = page.add_message("Welcome to campus")
@@ -27,9 +25,7 @@ def test_library_page_manages_categories_and_messages(tmp_path, qapp) -> None:
     assert services.library.list_messages(category_id)[0]["content"] == "Welcome to Lakeview Campus"
 
     assert page.clean_selected_category(confirm=False) == 1
-    cleaned = next(
-        item for item in services.library.list_categories() if item["id"] == category_id
-    )
+    cleaned = next(item for item in services.library.list_categories() if item["id"] == category_id)
     assert cleaned["message_count"] == 0
 
     page.add_message("Remove this")
