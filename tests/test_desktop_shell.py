@@ -177,7 +177,6 @@ def test_selected_target_can_be_removed_without_clearing_other_targets(tmp_path,
     window.close()
 
 
-
 def test_error_dialog_plays_system_beep(tmp_path, qapp, monkeypatch) -> None:
     window = MainWindow(build_application_services(tmp_path))
     beeps: list[bool] = []
