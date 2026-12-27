@@ -64,3 +64,17 @@ def test_logging_failure_falls_back_to_stderr_without_raising(tmp_path, capsys) 
     assert log_path == tmp_path / "logs" / "pulseflow.log"
     assert any(isinstance(handler, logging.StreamHandler) for handler in logger.handlers)
     assert "File logging unavailable; using stderr" in capsys.readouterr().err
+
+
+def test_logging_falls_back_when_log_path_cannot_be_opened(tmp_path, capsys) -> None:
+    logger = logging.getLogger("pulseflow")
+    log_directory = tmp_path / "logs"
+    log_directory.mkdir()
+    (log_directory / "pulseflow.log").mkdir()
+
+    log_path = configure_logging(tmp_path)
+    logger.info("Application still starts")
+
+    assert log_path == log_directory / "pulseflow.log"
+    assert any(isinstance(handler, logging.StreamHandler) for handler in logger.handlers)
+    assert "File logging unavailable; using stderr" in capsys.readouterr().err
