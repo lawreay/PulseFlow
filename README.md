@@ -1,23 +1,27 @@
 # PulseFlow
 
-PulseFlow is a Windows 10/11 desktop tool for sending randomly selected messages from a chosen category into a user-selected desktop text input.
+PulseFlow is a Windows 10/11 desktop tool for sending reusable messages from a local category or saved sequence into desktop text inputs explicitly selected by the user.
 
 ## Core workflow
 1. Create message categories and add reusable messages.
 2. Import or export category messages as UTF-8 TXT or CSV.
-3. Open an app or browser page where you are authorised to post.
-4. Capture the target comment/message input by clicking it while PulseFlow is minimised.
-5. Choose a category, delay, and per-session message limit.
-6. Start the session. PulseFlow selects a random message, pastes it into the captured input, and submits it on each timer tick.
-7. Stop the session at any time.
+3. Optionally build a saved sequence from ordered categories, repeats, and conditional insertion steps.
+4. Open apps or browser pages where you are authorised to post.
+5. Capture one or more target inputs by clicking each while PulseFlow is minimised.
+6. Choose a random category or saved sequence, a fixed or randomized delay, and a per-session message limit.
+7. Start the session. PulseFlow sends one message at a time, rotating through captured targets in capture order.
+8. Stop the session at any time.
 
 ## Built-in safeguards
 - Minimum interval: 10 seconds.
 - Maximum interval: 120 seconds.
+- Random range chooses a fresh delay after each successful send.
 - Maximum session size: 30 messages.
 - No immediate repeat when the selected category has alternatives.
-- PulseFlow activates the captured target window before clicking. It preserves maximised windows and restores only minimised ones.
-- Target handle, title, and bounds are verified before and after the click; failed activation aborts before paste or submit.
+- Sequence progress advances only after a successful desktop send.
+- Multiple targets are processed sequentially, never concurrently.
+- PulseFlow activates each captured target window before clicking. It preserves maximised windows and restores only minimised ones.
+- Target handle, title, and bounds are verified before and after the click; a failed target check stops the session before paste or submit.
 - No account passwords, cookies, tokens, or platform credentials are stored.
 - No background startup, hidden service, inbound comment reading, or cloud telemetry.
 
@@ -26,7 +30,7 @@ Use only on accounts and destinations you own or are authorised to operate. Resp
 ## Technology
 - Python 3.11+
 - PySide6 desktop UI
-- SQLite local message library
+- SQLite local message library and sequence storage
 - Windows desktop input automation
 - pytest and Ruff
 
@@ -46,4 +50,4 @@ Use only on accounts and destinations you own or are authorised to operate. Resp
 - Development guide: CONTRIBUTING.md
 
 ## Data compatibility
-Fresh installations create only the current library and app-settings tables. Existing PulseFlow databases are upgraded in place; legacy scenario, milestone, and simulator tables are left untouched so this refactor does not destroy previously stored data. The new application no longer exposes or uses those features.
+Fresh installations create the current library, app-settings, sequence, and sequence-step tables. Existing PulseFlow databases are upgraded in place; legacy scenario, milestone, and simulator tables are left untouched so the refactor does not destroy previously stored data. The current application no longer exposes or uses those legacy features.
