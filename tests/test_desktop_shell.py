@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pulseflow.app.container import build_application_services
+from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule
 from pulseflow.ui.main_window import MainWindow
 
 
@@ -55,6 +56,7 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     assert window.start_button.accessibleName() == "Start message session"
     assert window.stop_button.accessibleName() == "Stop live message session"
     assert window.delay_spin.accessibleName() == "Fixed delay between messages in seconds"
+    assert window.interval_mode_combo.accessibleName() == "Message interval mode"
     assert window.limit_spin.accessibleName() == "Maximum messages per session"
     assert "*:focus" in window.styleSheet()
 
@@ -87,10 +89,7 @@ def test_live_session_switches_between_category_and_saved_sequence_sources(tmp_p
     window.close()
 
 
-
 def test_live_session_supports_fixed_and_random_interval_policies(tmp_path, qapp) -> None:
-    from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule
-
     window = MainWindow(build_application_services(tmp_path))
 
     assert window.interval_mode_combo.accessibleName() == "Message interval mode"
