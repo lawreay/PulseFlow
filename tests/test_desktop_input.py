@@ -102,7 +102,6 @@ def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
     WindowsDesktopInput().send_text(target(), "Hello 👋")
 
     assert calls == [
-        ("sleep", 0.15),
         ("click", 500, 700),
         ("copy", "Hello 👋"),
         ("hotkey", "ctrl", "v"),
