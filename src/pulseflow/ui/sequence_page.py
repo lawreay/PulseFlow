@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from PySide6.QtCore import QSize, Qt
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -28,9 +28,12 @@ from pulseflow.services.sequence_engine import SequenceStep
 class SequencePage(QWidget):
     """Create named sequences and edit their ordered category steps."""
 
+    sequences_changed = Signal()
+
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
         self.services = services
+        self._locked = False
         self._build_ui()
         self.refresh_categories()
         self.refresh_sequences()
@@ -110,16 +113,21 @@ class SequencePage(QWidget):
         self._refresh_controls()
 
     def add_sequence(self, name: str) -> int:
+        self._require_unlocked()
         sequence_id = self.services.sequences.create_sequence(name)
         self.refresh_sequences(sequence_id)
+        self.sequences_changed.emit()
         return sequence_id
 
     def rename_selected_sequence(self, name: str) -> None:
+        self._require_unlocked()
         sequence_id = self._require_sequence()
         self.services.sequences.rename_sequence(sequence_id, name)
         self.refresh_sequences(sequence_id)
+        self.sequences_changed.emit()
 
     def delete_selected_sequence(self, confirm: bool = False) -> bool:
+        self._require_unlocked()
         sequence_id = self._require_sequence()
         if confirm:
             answer = QMessageBox.question(
@@ -133,6 +141,7 @@ class SequencePage(QWidget):
                 return False
         self.services.sequences.delete_sequence(sequence_id)
         self.refresh_sequences()
+        self.sequences_changed.emit()
         return True
 
     def add_step(
@@ -142,6 +151,7 @@ class SequencePage(QWidget):
         repeat_count: int = 1,
         after_sent_count: int | None = None,
     ) -> None:
+        self._require_unlocked()
         sequence_id = self._require_sequence()
         steps = self.services.sequences.get_steps(sequence_id)
         steps.append(
@@ -154,6 +164,7 @@ class SequencePage(QWidget):
         self.services.sequences.replace_steps(sequence_id, steps)
         self.refresh_sequences(sequence_id)
         self.refresh_steps(len(steps) - 1)
+        self.sequences_changed.emit()
 
     def update_selected_step(
         self,
@@ -162,6 +173,7 @@ class SequencePage(QWidget):
         repeat_count: int = 1,
         after_sent_count: int | None = None,
     ) -> None:
+        self._require_unlocked()
         sequence_id = self._require_sequence()
         row = self._require_step()
         steps = self.services.sequences.get_steps(sequence_id)
@@ -173,8 +185,10 @@ class SequencePage(QWidget):
         self.services.sequences.replace_steps(sequence_id, steps)
         self.refresh_sequences(sequence_id)
         self.refresh_steps(row)
+        self.sequences_changed.emit()
 
     def remove_selected_step(self) -> None:
+        self._require_unlocked()
         sequence_id = self._require_sequence()
         row = self._require_step()
         steps = self.services.sequences.get_steps(sequence_id)
@@ -182,8 +196,10 @@ class SequencePage(QWidget):
         self.services.sequences.replace_steps(sequence_id, steps)
         self.refresh_sequences(sequence_id)
         self.refresh_steps(min(row, len(steps) - 1) if steps else None)
+        self.sequences_changed.emit()
 
     def move_selected_step(self, offset: int) -> None:
+        self._require_unlocked()
         sequence_id = self._require_sequence()
         row = self._require_step()
         target = row + offset
@@ -194,6 +210,15 @@ class SequencePage(QWidget):
         self.services.sequences.replace_steps(sequence_id, steps)
         self.refresh_sequences(sequence_id)
         self.refresh_steps(target)
+        self.sequences_changed.emit()
+
+    def set_locked(self, locked: bool) -> None:
+        self._locked = bool(locked)
+        self._refresh_controls()
+
+    def _require_unlocked(self) -> None:
+        if self._locked:
+            raise RuntimeError("Sequence editor is locked during a live session")
 
     def _build_ui(self) -> None:
         layout = QHBoxLayout(self)
@@ -377,16 +402,20 @@ class SequencePage(QWidget):
     def _refresh_controls(self) -> None:
         has_sequence = self.selected_sequence_id is not None
         has_step = self.selected_step_index is not None
+        editable = not self._locked
         has_category = self.category_combo.currentData() is not None
         row = self.selected_step_index
-        self.rename_sequence_button.setEnabled(has_sequence)
-        self.delete_sequence_button.setEnabled(has_sequence)
-        self.add_step_button.setEnabled(has_sequence and has_category)
-        self.update_step_button.setEnabled(has_sequence and has_step and has_category)
-        self.remove_step_button.setEnabled(has_sequence and has_step)
-        self.move_up_button.setEnabled(has_step and row is not None and row > 0)
+        self.add_sequence_button.setEnabled(editable)
+        self.rename_sequence_button.setEnabled(editable and has_sequence)
+        self.delete_sequence_button.setEnabled(editable and has_sequence)
+        self.add_step_button.setEnabled(editable and has_sequence and has_category)
+        self.update_step_button.setEnabled(editable and has_sequence and has_step and has_category)
+        self.remove_step_button.setEnabled(editable and has_sequence and has_step)
+        self.move_up_button.setEnabled(
+            editable and has_step and row is not None and row > 0
+        )
         self.move_down_button.setEnabled(
-            has_step and row is not None and row < self.step_list.count() - 1
+            editable and has_step and row is not None and row < self.step_list.count() - 1
         )
 
     def _require_sequence(self) -> int:
