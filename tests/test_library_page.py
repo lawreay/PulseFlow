@@ -9,13 +9,17 @@ from pulseflow.ui.library_page import LibraryPage
 def test_library_page_manages_categories_and_messages(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     page = LibraryPage(services)
+    starter_category_count = len(services.library.list_categories())
 
     category_id = page.add_category("Announcements")
     assert page.selected_category_id == category_id
-    assert page.category_list.count() == 1
+    assert page.category_list.count() == starter_category_count + 1
 
     page.rename_selected_category("Campus notices")
-    assert services.library.list_categories()[0]["name"] == "Campus notices"
+    renamed = next(
+        item for item in services.library.list_categories() if item["id"] == category_id
+    )
+    assert renamed["name"] == "Campus notices"
 
     message_id = page.add_message("Welcome to campus")
     assert page.selected_message_id == message_id
@@ -23,12 +27,15 @@ def test_library_page_manages_categories_and_messages(tmp_path, qapp) -> None:
     assert services.library.list_messages(category_id)[0]["content"] == "Welcome to Lakeview Campus"
 
     assert page.clean_selected_category(confirm=False) == 1
-    assert services.library.list_categories()[0]["message_count"] == 0
+    cleaned = next(
+        item for item in services.library.list_categories() if item["id"] == category_id
+    )
+    assert cleaned["message_count"] == 0
 
     page.add_message("Remove this")
     assert page.delete_selected_message(confirm=False) is True
     assert page.delete_selected_category(confirm=False) is True
-    assert page.category_list.count() == 0
+    assert page.category_list.count() == starter_category_count
     page.close()
 
 
