@@ -27,8 +27,11 @@ class SequenceEngine:
     """Advance through ordered category steps only after successful sends.
 
     A conditional step waits until the caller reports enough successful sends
-    in the current session. A blocked step does not get skipped, preserving the
-    configured order. The complete plan is bounded to the product's 30-send cap.
+    in the current sequence. Its threshold cannot exceed the number of sends
+    scheduled before that step, preventing permanently blocked plans. A blocked
+    step does not get skipped, preserving the configured order.
+
+    The complete plan is bounded to the product's 30-send cap.
     """
 
     MAX_MESSAGES_PER_SESSION = 30
@@ -36,7 +39,17 @@ class SequenceEngine:
     def __init__(self, steps: Sequence[SequenceStep]) -> None:
         if not steps:
             raise ValueError("A sequence must contain at least one step")
-        if sum(step.repeat_count for step in steps) > self.MAX_MESSAGES_PER_SESSION:
+        planned_before_step = 0
+        for step in steps:
+            if (
+                step.after_sent_count is not None
+                and step.after_sent_count > planned_before_step
+            ):
+                raise ValueError(
+                    "Conditional send count cannot exceed sends scheduled before its step"
+                )
+            planned_before_step += step.repeat_count
+        if planned_before_step > self.MAX_MESSAGES_PER_SESSION:
             raise ValueError("A sequence cannot contain more than 30 planned sends")
         self._steps = tuple(steps)
         self._step_index = 0
