@@ -299,9 +299,7 @@ class MainWindow(QMainWindow):
         self.sequence_label.setVisible(use_sequence)
         self.sequence_combo.setVisible(use_sequence)
         if hasattr(self, "sequence_hint_label"):
-            self.sequence_hint_label.setVisible(
-                use_sequence and self.sequence_combo.count() == 0
-            )
+            self.sequence_hint_label.setVisible(use_sequence and self.sequence_combo.count() == 0)
 
     def _on_library_changed(self, categories_changed: bool) -> None:
         selected_id = self.library_page.selected_category_id if categories_changed else None
