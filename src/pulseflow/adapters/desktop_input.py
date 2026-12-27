@@ -64,14 +64,13 @@ class WindowsDesktopInput:
         def on_click(x: int, y: int, button: object, pressed: bool) -> bool | None:
             if not pressed or button is not mouse.Button.left:
                 return None
+
             def capture_after_focus_changes() -> None:
                 handle = int(ctypes.windll.user32.GetForegroundWindow())
                 title = self._window_title(handle) or "(untitled window)"
                 if handle:
                     try:
-                        self._captured.put_nowait(
-                            CapturedTarget(int(x), int(y), handle, title)
-                        )
+                        self._captured.put_nowait(CapturedTarget(int(x), int(y), handle, title))
                     except queue.Full:
                         pass
 
