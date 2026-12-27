@@ -15,7 +15,7 @@ def test_milestone_page_creates_updates_and_deletes_rules(tmp_path, qapp) -> Non
     page.refresh(preferred_scenario_id=scenario_id)
 
     page.name_edit.setText("Welcome")
-    page.message_edit.setText("Welcome to the test")
+    page.message_edit.setPlainText("Welcome to the test")
     page.trigger_spin.setValue(5)
     page.repeat_spin.setValue(0)
     page.priority_spin.setValue(4)
