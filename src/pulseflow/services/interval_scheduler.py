@@ -26,6 +26,8 @@ class IntervalSchedule:
     MAXIMUM_ALLOWED_SECONDS = 120
 
     def __post_init__(self) -> None:
+        if not isinstance(self.mode, IntervalMode):
+            raise ValueError("Interval mode must be fixed or random")
         if not (
             self.MINIMUM_ALLOWED_SECONDS
             <= self.minimum_seconds
