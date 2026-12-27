@@ -306,12 +306,22 @@ class ScenarioRepository:
             ).fetchall()
             return [dict(row) for row in rows]
 
-    def claim_milestone(self, milestone_id: int, event_number: int) -> bool:
-        """Atomically claim a due one-time milestone immediately before emission."""
+    def claim_milestone(
+        self,
+        milestone_id: int,
+        event_number: int,
+        expected_milestone: dict[str, object] | None = None,
+    ) -> bool:
+        """Claim a due one-time milestone only if its queued configuration is current."""
+        if isinstance(milestone_id, bool) or not isinstance(milestone_id, int) or milestone_id <= 0:
+            raise ValueError("Milestone ID must be a positive integer")
+        if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
+            raise ValueError("Event number must be a positive integer")
         with self.database.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             milestone = db.execute(
-                "SELECT trigger_at, repeat_every, enabled FROM milestones WHERE id = ?",
+                "SELECT name, message, trigger_at, repeat_every, enabled, priority "
+                "FROM milestones WHERE id = ?",
                 (milestone_id,),
             ).fetchone()
             if milestone is None:
@@ -320,6 +330,11 @@ class ScenarioRepository:
                 not milestone["enabled"]
                 or milestone["repeat_every"] is not None
                 or int(milestone["trigger_at"]) != event_number
+            ):
+                return False
+            if expected_milestone is not None and any(
+                milestone[key] != expected_milestone[key]
+                for key in ("name", "message", "trigger_at", "repeat_every", "enabled", "priority")
             ):
                 return False
             cursor = db.execute(

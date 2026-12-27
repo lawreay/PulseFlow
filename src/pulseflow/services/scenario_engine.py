@@ -60,10 +60,19 @@ class ScenarioEngine:
             raise ValueError("Event number must be a positive integer")
         return self.scenarios.due_milestones_for_event(scenario_id, event_number)
 
-    def claim_milestone(self, milestone_id: int, event_number: int) -> bool:
+    def claim_milestone(
+        self,
+        milestone_id: int,
+        event_number: int,
+        expected_milestone: dict[str, object] | None = None,
+    ) -> bool:
         if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
             raise ValueError("Event number must be a positive integer")
-        return self.scenarios.claim_milestone(milestone_id, event_number)
+        return self.scenarios.claim_milestone(
+            milestone_id,
+            event_number,
+            expected_milestone=expected_milestone,
+        )
 
     def milestones_for_event(self, scenario_id: int, event_number: int) -> list[dict[str, object]]:
         if isinstance(event_number, bool) or not isinstance(event_number, int) or event_number <= 0:
