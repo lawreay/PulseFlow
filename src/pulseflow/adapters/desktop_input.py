@@ -35,7 +35,7 @@ class WindowsDesktopInput:
         length = user32.GetWindowTextLengthW(handle)
         buffer = ctypes.create_unicode_buffer(length + 1)
         user32.GetWindowTextW(handle, buffer, length + 1)
-        return buffer.value
+        return buffer.value or "(untitled window)"
 
     @staticmethod
     def _window_bounds(handle: int) -> tuple[int, int, int, int]:
@@ -67,12 +67,19 @@ class WindowsDesktopInput:
 
             def capture_after_focus_changes() -> None:
                 handle = int(ctypes.windll.user32.GetForegroundWindow())
-                title = self._window_title(handle) or "(untitled window)"
-                if handle:
-                    try:
-                        self._captured.put_nowait(CapturedTarget(int(x), int(y), handle, title))
-                    except queue.Full:
-                        pass
+                if not handle:
+                    return
+                try:
+                    target = CapturedTarget(
+                        int(x),
+                        int(y),
+                        handle,
+                        self._window_title(handle),
+                        self._window_bounds(handle),
+                    )
+                    self._captured.put_nowait(target)
+                except queue.Full:
+                    pass
 
             Timer(0.15, capture_after_focus_changes).start()
             return False
@@ -97,9 +104,10 @@ class WindowsDesktopInput:
             listener.stop()
 
     def send_text(self, target: CapturedTarget, text: str) -> None:
-        """Click the captured point, paste one message, and submit it."""
+        """Activate the captured window, click its input point, paste, and submit."""
         if not text.strip():
             raise ValueError("Cannot send an empty message")
+
         user32 = ctypes.windll.user32
         if not user32.IsWindow(target.window_handle):
             raise RuntimeError("The captured target window is no longer available")
@@ -109,18 +117,36 @@ class WindowsDesktopInput:
         import pyautogui
         import pyperclip
 
-        pyautogui.click(target.x, target.y)
+        # PulseFlow may cover the captured point after it is restored from target capture.
+        # Minimise it at session start, then explicitly foreground the captured app before
+        # clicking. Never paste unless Windows confirms that the intended window is active.
+        user32.ShowWindow(target.window_handle, 9)  # SW_RESTORE
+        user32.SetForegroundWindow(target.window_handle)
+        pyautogui.sleep(0.15)
+
         active_handle = int(user32.GetForegroundWindow())
-        active_title = self._window_title(active_handle)
         if (
             active_handle != target.window_handle
-            or active_title != target.window_title
+            or self._window_title(active_handle) != target.window_title
+            or self._window_bounds(active_handle) != target.window_bounds
+        ):
+            raise RuntimeError(
+                "Could not activate the captured application. "
+                "Bring the target window to the foreground and capture the input box again."
+            )
+
+        pyautogui.click(target.x, target.y)
+        active_handle = int(user32.GetForegroundWindow())
+        if (
+            active_handle != target.window_handle
+            or self._window_title(active_handle) != target.window_title
             or self._window_bounds(active_handle) != target.window_bounds
         ):
             raise RuntimeError(
                 "The captured application is no longer the active target. "
                 "Capture the input box again."
             )
+
         pyperclip.copy(text)
         pyautogui.hotkey("ctrl", "v")
         pyautogui.press("enter")
