@@ -28,7 +28,7 @@ from pulseflow.domain.models import ImportReport
 class LibraryPage(QWidget):
     """Manage message categories and their reusable text entries."""
 
-    library_changed = Signal()
+    library_changed = Signal(bool)
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -78,7 +78,7 @@ class LibraryPage(QWidget):
         self._require_unlocked()
         category_id = self.services.library.create_category(name)
         self.refresh(selected_category_id=category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(True)
         return category_id
 
     def rename_selected_category(self, name: str) -> None:
@@ -86,7 +86,7 @@ class LibraryPage(QWidget):
         category_id = self._require_category()
         self.services.library.rename_category(category_id, name)
         self.refresh(selected_category_id=category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(True)
 
     def clean_selected_category(self, confirm: bool = False) -> int:
         self._require_unlocked()
@@ -103,7 +103,7 @@ class LibraryPage(QWidget):
                 return 0
         removed = self.services.library.clean_category(category_id)
         self.refresh(selected_category_id=category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(True)
         return removed
 
     def delete_selected_category(self, confirm: bool = False) -> bool:
@@ -121,7 +121,7 @@ class LibraryPage(QWidget):
                 return False
         self.services.library.delete_category(category_id)
         self.refresh()
-        self.library_changed.emit()
+        self.library_changed.emit(True)
         return True
 
     def add_message(self, content: str) -> int:
@@ -130,7 +130,7 @@ class LibraryPage(QWidget):
         message_id = self.services.library.add_message(category_id, content)
         self.refresh_messages(selected_message_id=message_id)
         self._refresh_category_label(category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(False)
         return message_id
 
     def update_selected_message(self, content: str) -> None:
@@ -140,7 +140,7 @@ class LibraryPage(QWidget):
         self.services.library.update_message(message_id, content)
         self.refresh_messages(selected_message_id=message_id)
         self._refresh_category_label(category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(False)
 
     def delete_selected_message(self, confirm: bool = False) -> bool:
         self._require_unlocked()
@@ -159,7 +159,7 @@ class LibraryPage(QWidget):
         self.services.library.delete_message(message_id)
         self.refresh_messages()
         self._refresh_category_label(category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(False)
         return True
 
     def import_file(self, path: str | Path) -> ImportReport:
@@ -168,7 +168,7 @@ class LibraryPage(QWidget):
         report = self.services.message_library.import_file(category_id, path)
         self.refresh_messages()
         self._refresh_category_label(category_id)
-        self.library_changed.emit()
+        self.library_changed.emit(False)
         return report
 
     def export_file(self, path: str | Path) -> None:
