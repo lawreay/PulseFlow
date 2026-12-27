@@ -26,9 +26,10 @@
 - [x] Bounded consecutive repeats per step
 - [x] Conditional step placement after a configured successful-send count
 - [x] Advance sequence only after successful send confirmation
+- [x] Pure fixed and randomized interval scheduler with a 10-second minimum
 - [ ] Persist and edit sequences in the application
 - [ ] Integrate sequence execution into Live Session
-- [ ] Variable and randomized intervals with the 10-second minimum preserved
+- [ ] Integrate fixed/random interval scheduling into Live Session
 - [ ] Sequential management of multiple independently captured targets
 - [ ] Reliable visual input-control selection and target revalidation
 - [ ] Windows manual tests using private, authorised destinations
