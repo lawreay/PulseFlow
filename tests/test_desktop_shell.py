@@ -124,7 +124,6 @@ def test_live_session_supports_fixed_and_random_interval_policies(tmp_path, qapp
     window.close()
 
 
-
 def test_live_session_rotates_targets_in_capture_order(tmp_path, qapp) -> None:
     window = MainWindow(build_application_services(tmp_path))
     first = CapturedTarget(10, 20, 100, "First window", (0, 0, 500, 500))
