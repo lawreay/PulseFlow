@@ -273,9 +273,11 @@ class LibraryPage(QWidget):
 
         import_row = QHBoxLayout()
         self.import_button = QPushButton("Import TXT / CSV")
+        self.import_button.setAccessibleName("Import messages from TXT or CSV")
         self.import_button.setObjectName("quiet-button")
         self.import_button.clicked.connect(self._prompt_import)
         self.export_button = QPushButton("Export TXT / CSV")
+        self.export_button.setAccessibleName("Export selected category as TXT or CSV")
         self.export_button.setObjectName("quiet-button")
         self.export_button.clicked.connect(self._prompt_export)
         import_row.addWidget(self.import_button)
