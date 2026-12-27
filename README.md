@@ -45,4 +45,4 @@ Use only on accounts and destinations you own or are authorised to operate. Resp
 - Development guide: CONTRIBUTING.md
 
 ## Data compatibility
-Existing PulseFlow databases are upgraded in place. Legacy scenario, milestone, and simulator tables are left untouched so this refactor does not destroy previously stored data; the new application no longer exposes or uses those features.
+Fresh installations create only the current library and app-settings tables. Existing PulseFlow databases are upgraded in place; legacy scenario, milestone, and simulator tables are left untouched so this refactor does not destroy previously stored data. The new application no longer exposes or uses those features.
