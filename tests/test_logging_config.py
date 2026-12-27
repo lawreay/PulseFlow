@@ -29,8 +29,7 @@ def test_configure_logging_does_not_duplicate_managed_handlers(tmp_path) -> None
     configure_logging(tmp_path)
 
     managed_handlers = [
-        handler for handler in logger.handlers
-        if getattr(handler, "_pulseflow_managed", False)
+        handler for handler in logger.handlers if getattr(handler, "_pulseflow_managed", False)
     ]
 
     assert len(managed_handlers) == 1
