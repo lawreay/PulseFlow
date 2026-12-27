@@ -39,11 +39,12 @@ PulseFlow is a Windows desktop application that sends randomly selected messages
 - Stop automatically at the session limit or immediately on user request.
 
 ### FR-04 Desktop target
-- Capture one click while PulseFlow is minimised.
+- Capture one click while PulseFlow is minimised; cancel capture after 20 seconds if no click is received.
 - Record the click coordinates and owning top-level Windows window.
 - Before sending, verify the captured window still exists.
 - Click the captured point and verify that the expected window has focus before pasting and submitting.
 - If target verification fails, stop without sending.
+- If the page scrolls, zooms, or changes layout, the user must stop and capture the input again; point-based targeting cannot identify a semantic text field.
 - Target capture must be explicit and visible.
 
 ## 4. Non-functional requirements
