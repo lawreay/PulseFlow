@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QComboBox,
@@ -193,11 +193,24 @@ class MainWindow(QMainWindow):
             QLabel#field-label { font-weight: 600; }
             QLabel#session-status { color: #475569; font-weight: 600; }
             QFrame#panel { background: #ffffff; border: 1px solid #dfe3e8; border-radius: 12px; }
-            QComboBox, QSpinBox { background: #ffffff; border: 1px solid #cbd1d8; padding: 8px; border-radius: 6px; }
+            QComboBox, QSpinBox {
+                background: #ffffff;
+                border: 1px solid #cbd1d8;
+                padding: 8px;
+                border-radius: 6px;
+            }
             QPushButton { padding: 9px 16px; border-radius: 6px; font-weight: 600; }
-            QPushButton#primary-button { background: #1769aa; color: white; border: 1px solid #1769aa; }
+            QPushButton#primary-button {
+                background: #1769aa;
+                color: white;
+                border: 1px solid #1769aa;
+            }
             QPushButton#quiet-button { background: #ffffff; border: 1px solid #cbd1d8; }
-            QPushButton#danger-button { background: #b42318; color: white; border: 1px solid #b42318; }
+            QPushButton#danger-button {
+                background: #b42318;
+                color: white;
+                border: 1px solid #b42318;
+            }
             QPushButton:disabled { color: #89919a; background: #e8ebee; border-color: #d5d9de; }
             QTabWidget::pane { border: 1px solid #dfe3e8; background: #ffffff; border-radius: 8px; }
             QTabBar::tab { padding: 10px 18px; background: #e9edf1; }
