@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-_SCHEMA_VERSION = 6
+_SCHEMA_VERSION = 7
 _LEGACY_SIMULATION_MIGRATIONS = frozenset({2, 3, 4, 5})
 _MIGRATIONS = {
     1: (
@@ -93,6 +93,25 @@ _MIGRATIONS = {
             setting_key TEXT PRIMARY KEY,
             setting_value TEXT NOT NULL
         )""",
+    ),
+    7: (
+        """CREATE TABLE sequences (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            name_key TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""",
+        """CREATE TABLE sequence_steps (
+            id INTEGER PRIMARY KEY,
+            sequence_id INTEGER NOT NULL REFERENCES sequences(id) ON DELETE CASCADE,
+            category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL CHECK(position >= 0),
+            repeat_count INTEGER NOT NULL CHECK(repeat_count BETWEEN 1 AND 30),
+            after_sent_count INTEGER CHECK(after_sent_count IS NULL OR after_sent_count > 0),
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(sequence_id, position)
+        )""",
+        "CREATE INDEX idx_sequence_steps_sequence ON sequence_steps(sequence_id, position)",
     ),
 }
 

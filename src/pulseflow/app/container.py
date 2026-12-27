@@ -9,6 +9,7 @@ from pathlib import Path
 from pulseflow.app.starter_content import ensure_starter_content
 from pulseflow.persistence.database import Database
 from pulseflow.repositories.library_repository import LibraryRepository
+from pulseflow.repositories.sequence_repository import SequenceRepository
 from pulseflow.services.message_library import MessageLibraryService
 
 
@@ -20,6 +21,7 @@ class ApplicationServices:
     database: Database
     library: LibraryRepository
     message_library: MessageLibraryService
+    sequences: SequenceRepository
 
 
 def default_data_directory() -> Path:
@@ -45,4 +47,5 @@ def build_application_services(
         database=database,
         library=library,
         message_library=MessageLibraryService(database, library),
+        sequences=SequenceRepository(database),
     )

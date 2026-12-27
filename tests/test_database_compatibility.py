@@ -16,7 +16,14 @@ def test_fresh_database_contains_only_current_product_tables(tmp_path) -> None:
 
     tables = _table_names(database)
 
-    assert {"categories", "messages", "app_settings", "schema_migrations"} <= tables
+    assert {
+        "categories",
+        "messages",
+        "app_settings",
+        "sequences",
+        "sequence_steps",
+        "schema_migrations",
+    } <= tables
     assert not {"scenarios", "milestones", "scenario_categories", "simulation_events"} & tables
 
 
@@ -41,4 +48,11 @@ def test_upgrade_preserves_legacy_simulator_tables(tmp_path) -> None:
 
     tables = _table_names(database)
 
-    assert {"scenarios", "milestones", "simulation_events", "app_settings"} <= tables
+    assert {
+        "scenarios",
+        "milestones",
+        "simulation_events",
+        "app_settings",
+        "sequences",
+        "sequence_steps",
+    } <= tables
