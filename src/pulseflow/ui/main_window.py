@@ -280,7 +280,7 @@ class MainWindow(QMainWindow):
             self.category_combo.setEnabled(False)
             self.delay_spin.setEnabled(False)
             self.limit_spin.setEnabled(False)
-            self.library_page.setEnabled(False)
+            self.library_page.set_locked(True)
 
     def _send_next_message(self) -> None:
         if self.session is None or not self.session.active:
@@ -308,7 +308,7 @@ class MainWindow(QMainWindow):
         self.category_combo.setEnabled(True)
         self.delay_spin.setEnabled(True)
         self.limit_spin.setEnabled(True)
-        self.library_page.setEnabled(True)
+        self.library_page.set_locked(False)
         if self.session_status.text() != "Session limit reached":
             self.session_status.setText("Session stopped")
 
