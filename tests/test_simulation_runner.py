@@ -344,9 +344,7 @@ def test_runner_requeues_same_tick_milestone_after_configuration_edit(setup):
 
     emitted = runner.emit_next()
 
-    assert [event.message for event in emitted] == [
-        "Revised same-tick message",
-        "Scenario message one",
-    ]
+    expected_messages = ["Revised same-tick message", "Scenario message one"]
+    assert [event.message for event in emitted] == expected_messages
     assert [event.event_index for event in emitted] == [1, 2]
     assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1
