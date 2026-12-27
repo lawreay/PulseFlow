@@ -2,9 +2,10 @@
 
 PulseFlow is a Windows-first desktop application for managing reusable message libraries and running controlled chat simulations in software environments owned or operated by the user.
 
-> Development status: Phase 4 — safety controls and desktop dashboard.
+> Development status: Phase 5 — release hardening.
 
 ## Version 1 scope
+- Start with five preconfigured message categories and example entries on a fresh install; existing libraries are preserved.
 - Manage message categories and entries.
 - Import TXT/CSV messages, normalize them, and skip duplicates.
 - Export single-line messages to TXT; use CSV when messages contain embedded line breaks.
@@ -15,6 +16,9 @@ PulseFlow is a Windows-first desktop application for managing reusable message l
 - Run scenario-driven simulations in isolated local targets; all emitted events are visibly and structurally marked as simulated.
 - Verify target identity before each event and fail closed on identity changes.
 - Keep durable, target-scoped simulated event history in SQLite.
+
+## First-run experience
+A fresh installation includes General Chat, Questions, Positive Reactions, Short Replies, and Support and Help, with five sample messages in each. The starter pack is seeded once, only when the library is empty. Existing user content is never overwritten or mixed with sample data.
 
 ## Explicit non-goals
 PulseFlow V1 will not automate public social-media comments, manufacture audience engagement, impersonate viewers, or distribute repetitive messages across public accounts. Platform integrations and post publishing are out of scope. The initial target adapter is a local simulator.

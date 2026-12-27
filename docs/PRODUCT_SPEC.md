@@ -8,11 +8,14 @@ A developer or operator testing chat-like interfaces they own or are authorized 
 
 ## 3. V1 functional requirements
 
-### FR-01 — Categories
+### FR-01 — Categories and first-run library
 - Create, rename, clean, and delete categories.
 - Trim category names and compare them case-insensitively.
 - Require confirmation before deleting a category.
 - Cleaning removes messages but preserves the category.
+- A fresh installation receives starter categories and example messages.
+- Starter content is inserted only once and only when the user's library is empty.
+- Existing libraries are never mixed with starter content; deleting starter content must not cause it to reappear.
 
 ### FR-02 — Message entries
 - Add, edit, and remove messages.
@@ -71,12 +74,14 @@ A developer or operator testing chat-like interfaces they own or are authorized 
 - Cloud synchronization and multi-user collaboration.
 
 ## 6. Acceptance criteria
-1. Users can create and manage categories.
-2. TXT/CSV imports deduplicate reliably and report accurate counts.
-3. Scenario message selection uses all configured categories in their saved order.
-4. One-time milestones are returned at most once, even under repeated lookup or restart.
-5. Repeating milestones are due at the trigger event and each configured interval.
-6. Multiple local simulator targets operate independently.
-7. Target loss or environment change pauses a simulation before another event is emitted.
-8. Emergency stop halts all active simulations.
-9. Tests cover normal, boundary, migration, concurrency, and failure paths.
+1. Fresh installations receive the starter categories and example messages exactly once.
+2. Existing libraries are preserved and never receive starter content automatically.
+3. Users can create and manage categories.
+4. TXT/CSV imports deduplicate reliably and report accurate counts.
+5. Scenario message selection uses all configured categories in their saved order.
+6. One-time milestones are returned at most once, even under repeated lookup or restart.
+7. Repeating milestones are due at the trigger event and each configured interval.
+8. Multiple local simulator targets operate independently.
+9. Target loss or environment change pauses a simulation before another event is emitted.
+10. Emergency stop halts all active simulations.
+11. Tests cover normal, boundary, migration, concurrency, and failure paths.

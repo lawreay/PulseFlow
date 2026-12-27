@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
-_SCHEMA_VERSION = 5
+_SCHEMA_VERSION = 6
 _MIGRATIONS = {
     1: (
         """CREATE TABLE categories (
@@ -85,6 +85,12 @@ _MIGRATIONS = {
             simulated INTEGER NOT NULL CHECK(simulated = 1),
             recorded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             UNIQUE(target_id, event_number, event_index)
+        )""",
+    ),
+    6: (
+        """CREATE TABLE app_settings (
+            setting_key TEXT PRIMARY KEY,
+            setting_value TEXT NOT NULL
         )""",
     ),
 }
