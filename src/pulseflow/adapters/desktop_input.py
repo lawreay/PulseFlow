@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import os
 import queue
+import time
 from ctypes import wintypes
 from dataclasses import dataclass
 from threading import Lock, Timer
@@ -29,6 +30,7 @@ class CapturedTarget:
     window_handle: int
     window_title: str
     window_bounds: tuple[int, int, int, int]
+    process_id: int = 0
 
 
 class WindowsDesktopInput:
@@ -62,6 +64,18 @@ class WindowsDesktopInput:
                 wintypes.BOOL,
             ),
             "BringWindowToTop": ([wintypes.HWND], wintypes.BOOL),
+            "SetWindowPos": (
+                [
+                    wintypes.HWND,
+                    wintypes.HWND,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    ctypes.c_int,
+                    wintypes.UINT,
+                ],
+                wintypes.BOOL,
+            ),
         }
         for name, (argtypes, restype) in signatures.items():
             try:
@@ -94,6 +108,9 @@ class WindowsDesktopInput:
                 if user32.AttachThreadInput(current_thread, thread_id, True):
                     attached.append(thread_id)
         try:
+            # HWND_TOP + SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW. Raise the
+            # target above PulseFlow without making it permanently topmost.
+            user32.SetWindowPos(handle, 0, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0040)
             user32.BringWindowToTop(handle)
             user32.SetForegroundWindow(handle)
         finally:
@@ -133,12 +150,18 @@ class WindowsDesktopInput:
                 if not handle:
                     return
                 try:
+                    process_id = wintypes.DWORD()
+                    self._user32().GetWindowThreadProcessId(handle, ctypes.byref(process_id))
+                    # Never accept PulseFlow itself as a target.
+                    if process_id.value == os.getpid():
+                        return
                     target = CapturedTarget(
                         int(x),
                         int(y),
                         handle,
                         self._window_title(handle) or "(untitled window)",
                         self._window_bounds(handle),
+                        int(process_id.value),
                     )
                     self._captured.put_nowait(target)
                 except queue.Full:
@@ -167,55 +190,83 @@ class WindowsDesktopInput:
             listener.stop()
 
     def send_text(self, target: CapturedTarget, text: str) -> None:
-        """Activate the captured window, click its input point, paste, and submit."""
+        """Restore and activate a captured window, then map its saved point to current bounds."""
         if not text.strip():
             raise ValueError("Cannot send an empty message")
 
         user32 = self._user32()
-        if not user32.IsWindow(target.window_handle):
+        handle = target.window_handle
+        if not user32.IsWindow(handle):
             raise RuntimeError("The captured target window is no longer available")
-        if self._window_bounds(target.window_handle) != target.window_bounds:
-            raise RuntimeError("The target window moved or resized. Capture the input box again.")
+
+        if target.process_id:
+            process_id = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(handle, ctypes.byref(process_id))
+            if int(process_id.value) != target.process_id or target.process_id == os.getpid():
+                raise RuntimeError("The captured target is no longer the same external application")
 
         import pyautogui
         import pyperclip
 
-        # PulseFlow may cover the captured point after it is restored from target capture.
-        # Foreground the captured app before clicking. Never paste unless Windows confirms
-        # that the intended window is active.
-        if user32.IsIconic(target.window_handle):
-            user32.ShowWindow(target.window_handle, 9)  # SW_RESTORE only when minimised
-        self._activate_window(user32, target.window_handle)
-        pyautogui.sleep(0.15)
+        # Restore before reading geometry: minimized-window bounds are not useful
+        # for mapping the previously captured input point.
+        if user32.IsIconic(handle):
+            user32.ShowWindow(handle, 9)  # SW_RESTORE
+            restore_deadline = time.monotonic() + 2.0
+            while user32.IsIconic(handle) and time.monotonic() < restore_deadline:
+                time.sleep(0.05)
+            if user32.IsIconic(handle):
+                raise RuntimeError("Could not restore the minimised target window")
+
+        # Explicitly raise the target above PulseFlow and wait for activation.
+        self._activate_window(user32, handle)
+        activation_deadline = time.monotonic() + 1.5
+        while int(user32.GetForegroundWindow() or 0) != handle:
+            if time.monotonic() >= activation_deadline:
+                raise RuntimeError(
+                    "Could not bring the target above PulseFlow. "
+                    "Move PulseFlow aside and verify the target window is available."
+                )
+            time.sleep(0.05)
 
         active_handle = int(user32.GetForegroundWindow() or 0)
-        if (
-            active_handle != target.window_handle
-            or self._window_title(active_handle) != target.window_title
-            or self._window_bounds(active_handle) != target.window_bounds
-        ):
+        if active_handle != handle or self._window_title(active_handle) != target.window_title:
             raise RuntimeError(
-                "Could not activate the captured application. "
-                "Bring the target window to the foreground and capture the input box again."
+                "The captured application is no longer the active target. "
+                "Capture the input box again."
             )
+
+        # Preserve the captured point's relative position when a window moves
+        # or resizes instead of clicking its stale screen coordinates.
+        old_left, old_top, old_right, old_bottom = target.window_bounds
+        new_left, new_top, new_right, new_bottom = self._window_bounds(handle)
+        old_width = old_right - old_left
+        old_height = old_bottom - old_top
+        new_width = new_right - new_left
+        new_height = new_bottom - new_top
+        if min(old_width, old_height, new_width, new_height) <= 0:
+            raise RuntimeError("The target window has invalid dimensions. Capture it again.")
+
+        relative_x = (target.x - old_left) / old_width
+        relative_y = (target.y - old_top) / old_height
+        if not (0.0 <= relative_x <= 1.0 and 0.0 <= relative_y <= 1.0):
+            raise RuntimeError("The captured input point is outside its target window")
+        current_x = round(new_left + relative_x * new_width)
+        current_y = round(new_top + relative_y * new_height)
 
         # PyAutoGUI is not reliable for points on secondary monitors on Windows.
         # Fail closed rather than risk pasting into a different focused control.
         screen_width = user32.GetSystemMetrics(0)  # SM_CXSCREEN
         screen_height = user32.GetSystemMetrics(1)  # SM_CYSCREEN
-        if not (0 <= target.x < screen_width and 0 <= target.y < screen_height):
+        if not (0 <= current_x < screen_width and 0 <= current_y < screen_height):
             raise RuntimeError(
-                "The selected input is on a secondary monitor. "
+                "The selected input is outside the primary monitor. "
                 "For safety, PulseFlow currently supports targets on the primary monitor only."
             )
 
-        pyautogui.click(target.x, target.y)
+        pyautogui.click(current_x, current_y)
         active_handle = int(user32.GetForegroundWindow() or 0)
-        if (
-            active_handle != target.window_handle
-            or self._window_title(active_handle) != target.window_title
-            or self._window_bounds(active_handle) != target.window_bounds
-        ):
+        if active_handle != handle or self._window_title(active_handle) != target.window_title:
             raise RuntimeError(
                 "The captured application is no longer the active target. "
                 "Capture the input box again."
