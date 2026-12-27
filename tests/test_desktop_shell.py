@@ -75,16 +75,12 @@ def test_live_session_switches_between_category_and_saved_sequence_sources(tmp_p
     window.sequence_page.add_step(category_id)
     assert window.sequence_combo.currentData() == sequence_id
 
-    window.source_mode_combo.setCurrentIndex(
-        window.source_mode_combo.findData("sequence")
-    )
+    window.source_mode_combo.setCurrentIndex(window.source_mode_combo.findData("sequence"))
     assert window.category_combo.isHidden() is True
     assert window.sequence_combo.isHidden() is False
     assert window.sequence_hint_label.isHidden() is True
 
-    window.source_mode_combo.setCurrentIndex(
-        window.source_mode_combo.findData("category")
-    )
+    window.source_mode_combo.setCurrentIndex(window.source_mode_combo.findData("category"))
     assert window.category_combo.isHidden() is False
     assert window.sequence_combo.isHidden() is True
 
