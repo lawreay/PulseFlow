@@ -128,7 +128,6 @@ def test_sequence_rejects_negative_sent_count() -> None:
         engine.next_category_id(-1)
 
 
-
 def test_sequence_rejects_a_conditional_step_that_can_never_be_reached() -> None:
     with pytest.raises(ValueError, match="cannot exceed sends scheduled before"):
         SequenceEngine(
