@@ -338,8 +338,10 @@ class MainWindow(QMainWindow):
         details_layout.setSpacing(8)
 
         self.target_title = QLabel("No target selected")
+        self.target_title.setAccessibleName("Selected target name")
         self.target_title.setObjectName("panel-title")
         self.target_status = QLabel("Create a local target to begin.")
+        self.target_status.setAccessibleName("Selected target status")
         self.target_status.setObjectName("muted")
         details_layout.addWidget(self.target_title)
         details_layout.addWidget(self.target_status)
@@ -399,6 +401,7 @@ class MainWindow(QMainWindow):
         scenario_layout.addWidget(scenario_label)
         scenario_layout.addWidget(self.scenario_combo)
         self.scenario_empty = QLabel("No saved scenarios are available yet.")
+        self.scenario_empty.setAccessibleName("Scenario availability")
         self.scenario_empty.setObjectName("muted")
         scenario_layout.addWidget(self.scenario_empty)
         workspace_layout.addWidget(scenario_panel)
@@ -847,8 +850,9 @@ class MainWindow(QMainWindow):
             border-radius: 5px;
             padding: 6px 10px;
         }
-        QPushButton:disabled, QComboBox:disabled, QSpinBox:disabled {
-            color: #98a2b3;
+        QPushButton:disabled, QComboBox:disabled, QSpinBox:disabled,
+        QLineEdit:disabled, QPlainTextEdit:disabled, QCheckBox:disabled {
+            color: #667085;
             background: #f2f4f7;
         }
         """
