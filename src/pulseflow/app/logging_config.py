@@ -21,7 +21,6 @@ def configure_logging(data_directory: Path | str) -> Path:
     diagnostic messages.
     """
     log_directory = Path(data_directory) / "logs"
-    log_directory.mkdir(parents=True, exist_ok=True)
     log_path = log_directory / "pulseflow.log"
 
     logger = logging.getLogger(_LOGGER_NAME)
@@ -33,13 +32,26 @@ def configure_logging(data_directory: Path | str) -> Path:
             logger.removeHandler(existing)
             existing.close()
 
-    handler = RotatingFileHandler(
-        log_path,
-        maxBytes=_MAX_LOG_BYTES,
-        backupCount=_BACKUP_COUNT,
-        encoding="utf-8",
-        delay=True,
-    )
+    try:
+        log_directory.mkdir(parents=True, exist_ok=True)
+        handler: logging.Handler = RotatingFileHandler(
+            log_path,
+            maxBytes=_MAX_LOG_BYTES,
+            backupCount=_BACKUP_COUNT,
+            encoding="utf-8",
+            delay=True,
+        )
+    except OSError as error:
+        # Diagnostics must never prevent the desktop application from starting.
+        handler = logging.StreamHandler(sys.stderr)
+        handler.setLevel(logging.INFO)
+        handler.setFormatter(
+            logging.Formatter("%(levelname)s %(name)s: %(message)s")
+        )
+        handler._pulseflow_managed = True  # type: ignore[attr-defined]
+        logger.addHandler(handler)
+        logger.warning("File logging unavailable; using stderr: %s", error)
+        return log_path
     handler.setLevel(logging.INFO)
     handler.setFormatter(
         logging.Formatter(
