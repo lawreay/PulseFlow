@@ -319,6 +319,7 @@ class MainWindow(QMainWindow):
         self.emergency_stop_button.clicked.connect(self.trigger_emergency_stop)
         header.addWidget(self.emergency_stop_button)
         self.reset_emergency_button = QPushButton("Reset stop")
+        self.reset_emergency_button.setAccessibleName("Reset emergency stop")
         self.reset_emergency_button.setObjectName("quiet-button")
         self.reset_emergency_button.clicked.connect(self.reset_emergency_stop)
         header.addWidget(self.reset_emergency_button)
@@ -326,6 +327,7 @@ class MainWindow(QMainWindow):
 
         self.workspace_tabs = QTabWidget()
         self.workspace_tabs.setAccessibleName("PulseFlow workspace sections")
+        self.workspace_tabs.tabBar().setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         simulation_page = QWidget()
         workspace_layout = QVBoxLayout(simulation_page)
         workspace_layout.setContentsMargins(0, 4, 0, 0)
@@ -338,8 +340,10 @@ class MainWindow(QMainWindow):
         details_layout.setSpacing(8)
 
         self.target_title = QLabel("No target selected")
+        self.target_title.setAccessibleName("Selected target name")
         self.target_title.setObjectName("panel-title")
         self.target_status = QLabel("Create a local target to begin.")
+        self.target_status.setAccessibleName("Selected target status")
         self.target_status.setObjectName("muted")
         details_layout.addWidget(self.target_title)
         details_layout.addWidget(self.target_status)
@@ -393,11 +397,13 @@ class MainWindow(QMainWindow):
         scenario_label.setObjectName("field-label")
         self.scenario_combo = QComboBox()
         self.scenario_combo.setAccessibleName("Available simulation scenarios")
+        scenario_label.setBuddy(self.scenario_combo)
         self.scenario_combo.setMinimumHeight(36)
         self.scenario_combo.currentIndexChanged.connect(self._refresh_controls)
         scenario_layout.addWidget(scenario_label)
         scenario_layout.addWidget(self.scenario_combo)
         self.scenario_empty = QLabel("No saved scenarios are available yet.")
+        self.scenario_empty.setAccessibleName("Scenario availability")
         self.scenario_empty.setObjectName("muted")
         scenario_layout.addWidget(self.scenario_empty)
         workspace_layout.addWidget(scenario_panel)
@@ -419,21 +425,26 @@ class MainWindow(QMainWindow):
         self.max_events_spin.setValue(100)
         self.max_events_spin.setAccessibleName("Maximum simulated events")
         self.max_events_spin.setFixedWidth(100)
+        max_events_label.setBuddy(self.max_events_spin)
         controls_header.addWidget(max_events_label)
         controls_header.addWidget(self.max_events_spin)
         controls_layout.addLayout(controls_header)
 
         button_row = QHBoxLayout()
         self.start_button = QPushButton("Start")
+        self.start_button.setAccessibleName("Start simulation")
         self.start_button.setObjectName("primary-button")
         self.start_button.clicked.connect(self.start_selected_simulation)
         self.pause_button = QPushButton("Pause")
+        self.pause_button.setAccessibleName("Pause simulation")
         self.pause_button.setObjectName("quiet-button")
         self.pause_button.clicked.connect(self.pause_selected_simulation)
-        self.resume_button = QPushButton("Resume")
+        self.resume_button = QPushButton("Resume simulation")
+        self.resume_button.setAccessibleName("Resume simulation")
         self.resume_button.setObjectName("quiet-button")
         self.resume_button.clicked.connect(self.resume_selected_simulation)
         self.stop_button = QPushButton("Stop")
+        self.stop_button.setAccessibleName("Stop simulation")
         self.stop_button.setObjectName("quiet-button")
         self.stop_button.clicked.connect(self.stop_selected_simulation)
         for button in (
@@ -457,6 +468,7 @@ class MainWindow(QMainWindow):
         history_title = QLabel("Event history")
         history_title.setObjectName("panel-title")
         self.event_count_label = QLabel("0 events")
+        self.event_count_label.setAccessibleName("Event history count")
         self.event_count_label.setObjectName("muted")
         history_header.addWidget(history_title)
         history_header.addStretch(1)
@@ -829,11 +841,20 @@ class MainWindow(QMainWindow):
             padding: 6px 10px;
             color: #1d2939;
         }
-        QComboBox:focus, QListWidget:focus, QPushButton:focus, QSpinBox:focus {
+        QComboBox:focus, QListWidget:focus, QPushButton:focus, QSpinBox:focus,
+        QLineEdit:focus, QPlainTextEdit:focus, QCheckBox:focus, QTabBar::tab:focus {
             border: 2px solid #386b9b;
         }
-        QPushButton:disabled, QComboBox:disabled, QSpinBox:disabled {
-            color: #98a2b3;
+        QLineEdit, QPlainTextEdit {
+            background: #ffffff;
+            color: #1d2939;
+            border: 1px solid #cfd5dd;
+            border-radius: 5px;
+            padding: 6px 10px;
+        }
+        QPushButton:disabled, QComboBox:disabled, QSpinBox:disabled,
+        QLineEdit:disabled, QPlainTextEdit:disabled, QCheckBox:disabled {
+            color: #667085;
             background: #f2f4f7;
         }
         """

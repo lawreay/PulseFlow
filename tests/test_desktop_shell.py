@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import time
 
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QMessageBox
+from PySide6.QtWidgets import QLabel, QMessageBox
 
 from pulseflow.app.container import build_application_services
 from pulseflow.domain.simulation import SimulatorStatus
@@ -277,4 +278,94 @@ def test_milestone_firing_status_refreshes_after_simulation_event(tmp_path, qapp
     window._on_events_emitted("test-target", ())
 
     assert "Fired" in page.milestone_list.item(0).text()
+    window.close()
+
+
+def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
+    tmp_path,
+    qapp,
+) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Accessibility")
+    services.library.add_message(category_id, "Accessible scenario message")
+    services.scenarios.create_scenario("Accessible scenario", category_id)
+    window = MainWindow(services)
+
+    assert window.scenario_combo.accessibleName() == "Available simulation scenarios"
+    scenario_label = next(
+        label for label in window.findChildren(QLabel) if label.text() == "Available scenarios"
+    )
+    assert scenario_label.buddy() is window.scenario_combo
+    event_limit_label = next(
+        label for label in window.findChildren(QLabel) if label.text() == "Event limit"
+    )
+    assert event_limit_label.buddy() is window.max_events_spin
+
+    assert window.start_button.accessibleName() == "Start simulation"
+    assert window.pause_button.accessibleName() == "Pause simulation"
+    assert window.resume_button.accessibleName() == "Resume simulation"
+    assert window.stop_button.accessibleName() == "Stop simulation"
+    assert window.reset_emergency_button.accessibleName() == "Reset emergency stop"
+
+    library = window.library_page
+    category_title = next(
+        label for label in library.findChildren(QLabel) if label.text() == "Categories"
+    )
+    message_title = next(
+        label for label in library.findChildren(QLabel) if label.text() == "Messages"
+    )
+    assert category_title.buddy() is library.category_list
+    assert message_title.buddy() is library.message_list
+    assert library.add_category_button.accessibleName() == "Add message category"
+    assert library.delete_message_button.accessibleName() == "Delete selected message"
+    assert library.import_button.accessibleName() == "Import messages from TXT or CSV"
+    assert library.export_button.accessibleName() == "Export selected category as TXT or CSV"
+
+    scenario_page = window.scenario_page
+    category_label = next(
+        label for label in scenario_page.findChildren(QLabel) if label.text() == "Category to add"
+    )
+    assert category_label.buddy() is scenario_page.category_combo
+    ordered_categories_title = next(
+        label
+        for label in scenario_page.findChildren(QLabel)
+        if label.text() == "Ordered message categories"
+    )
+    assert ordered_categories_title.buddy() is scenario_page.category_list
+
+    milestone_page = window.milestone_page
+    milestone_scenario_label = next(
+        label for label in milestone_page.findChildren(QLabel) if label.text() == "Scenario"
+    )
+    milestone_list_label = next(
+        label for label in milestone_page.findChildren(QLabel) if label.text() == "Milestone rules"
+    )
+    assert milestone_scenario_label.buddy() is milestone_page.scenario_combo
+    assert milestone_list_label.buddy() is milestone_page.milestone_list
+    assert milestone_page.new_button.accessibleName() == "Create new milestone"
+
+    for widget in (
+        window.scenario_combo,
+        window.max_events_spin,
+        window.start_button,
+        library.category_list,
+        scenario_page.name_edit,
+        scenario_page.category_list,
+        milestone_page.message_edit,
+        milestone_page.enabled_check,
+        window.workspace_tabs.tabBar(),
+    ):
+        assert widget.focusPolicy() != Qt.FocusPolicy.NoFocus
+
+    stylesheet = window.styleSheet()
+    for selector in (
+        "QLineEdit:focus",
+        "QPlainTextEdit:focus",
+        "QCheckBox:focus",
+        "QTabBar::tab:focus",
+    ):
+        assert selector in stylesheet
+    assert "color: #667085;" in stylesheet
+    assert "background: #f2f4f7;" in stylesheet
+
     window.close()

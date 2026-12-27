@@ -340,14 +340,18 @@ class ScenarioPage(QWidget):
 
         self.scenario_list = QListWidget()
         self.scenario_list.setAccessibleName("Saved simulation scenarios")
+        self.scenario_list.setAccessibleDescription("Choose a saved scenario to edit or delete it.")
+        scenario_title.setBuddy(self.scenario_list)
         self.scenario_list.currentItemChanged.connect(self._load_selected_scenario)
         scenario_layout.addWidget(self.scenario_list, 1)
 
         scenario_actions = QHBoxLayout()
         self.new_scenario_button = QPushButton("New scenario")
+        self.new_scenario_button.setAccessibleName("Create new scenario")
         self.new_scenario_button.setObjectName("primary-button")
         self.new_scenario_button.clicked.connect(self.new_scenario)
         self.delete_scenario_button = QPushButton("Delete")
+        self.delete_scenario_button.setAccessibleName("Delete selected scenario")
         self.delete_scenario_button.setObjectName("danger-outline-button")
         self.delete_scenario_button.clicked.connect(
             lambda: self._run_ui_action(lambda: self.delete_selected_scenario(confirm=True))
@@ -397,10 +401,14 @@ class ScenarioPage(QWidget):
         editor_layout.addWidget(category_help)
 
         category_row = QHBoxLayout()
+        category_label = QLabel("Category to add")
         self.category_combo = QComboBox()
         self.category_combo.setAccessibleName("Available message categories")
+        category_label.setBuddy(self.category_combo)
+        category_row.addWidget(category_label)
         self.category_combo.currentIndexChanged.connect(self._refresh_controls)
         self.add_category_button = QPushButton("Add category")
+        self.add_category_button.setAccessibleName("Add selected category to scenario")
         self.add_category_button.setObjectName("quiet-button")
         self.add_category_button.clicked.connect(
             lambda: self._run_ui_action(self.add_category_to_scenario)
@@ -411,22 +419,29 @@ class ScenarioPage(QWidget):
 
         self.category_list = QListWidget()
         self.category_list.setAccessibleName("Ordered categories in selected scenario")
+        self.category_list.setAccessibleDescription(
+            "Use Move up and Move down to change the order of categories."
+        )
+        category_title.setBuddy(self.category_list)
         self.category_list.currentRowChanged.connect(self._refresh_controls)
         self.category_list.setMinimumHeight(180)
         editor_layout.addWidget(self.category_list, 1)
 
         category_actions = QHBoxLayout()
         self.move_category_up_button = QPushButton("Move up")
+        self.move_category_up_button.setAccessibleName("Move selected category up")
         self.move_category_up_button.setObjectName("quiet-button")
         self.move_category_up_button.clicked.connect(
             lambda: self._run_ui_action(lambda: self.move_selected_category(-1))
         )
         self.move_category_down_button = QPushButton("Move down")
+        self.move_category_down_button.setAccessibleName("Move selected category down")
         self.move_category_down_button.setObjectName("quiet-button")
         self.move_category_down_button.clicked.connect(
             lambda: self._run_ui_action(lambda: self.move_selected_category(1))
         )
         self.remove_category_button = QPushButton("Remove category")
+        self.remove_category_button.setAccessibleName("Remove selected category from scenario")
         self.remove_category_button.setObjectName("quiet-button")
         self.remove_category_button.clicked.connect(
             lambda: self._run_ui_action(self.remove_selected_category)
@@ -439,6 +454,7 @@ class ScenarioPage(QWidget):
 
         footer = QHBoxLayout()
         self.status_label = QLabel("New scenario")
+        self.status_label.setAccessibleName("Scenario editor status")
         self.status_label.setObjectName("muted")
         self.save_scenario_button = QPushButton("Save scenario")
         self.save_scenario_button.setObjectName("primary-button")
