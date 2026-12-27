@@ -4,13 +4,14 @@ from pulseflow.app.container import build_application_services
 from pulseflow.ui.main_window import MainWindow
 
 
-def test_desktop_shell_contains_only_live_session_and_message_library(tmp_path, qapp) -> None:
+def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     window = MainWindow(services)
 
-    assert window.tabs.count() == 2
+    assert window.tabs.count() == 3
     assert window.tabs.tabText(0) == "Live Session"
     assert window.tabs.tabText(1) == "Message Library"
+    assert window.tabs.tabText(2) == "Sequences"
     assert window.category_combo.count() == 5
     assert window.target is None
     assert window.stop_button.isEnabled() is False
@@ -39,6 +40,7 @@ def test_application_services_keep_library_in_injected_data_directory(tmp_path) 
     assert services.data_directory == tmp_path
     assert (tmp_path / "pulseflow.sqlite3").exists()
     assert len(services.library.list_categories()) == 5
+    assert hasattr(services, "sequences")
     assert not hasattr(services, "scenarios")
     assert not hasattr(services, "targets")
 
