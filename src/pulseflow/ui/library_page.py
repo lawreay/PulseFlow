@@ -113,7 +113,7 @@ class LibraryPage(QWidget):
             answer = QMessageBox.question(
                 self,
                 "Delete category",
-                "Delete this category and its messages? Scenarios using it may also be affected.",
+                "Delete this category and all messages stored in it?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
             )
