@@ -45,21 +45,61 @@ class MilestonePage(QWidget):
         return int(value) if value is not None else None
 
     def refresh(self, preferred_scenario_id: int | None = None) -> None:
-        previous_id = (
-            preferred_scenario_id
-            if preferred_scenario_id is not None
-            else self.selected_scenario_id
+        previous_id = self.selected_scenario_id
+        preserve_editor = previous_id is not None and (
+            preferred_scenario_id is None or preferred_scenario_id == previous_id
         )
+        editor_state = self._capture_editor_state() if preserve_editor else None
+        selected_id = preferred_scenario_id if preferred_scenario_id is not None else previous_id
         self.scenario_combo.blockSignals(True)
         self.scenario_combo.clear()
         for scenario in self.services.scenarios.list_scenarios():
             self.scenario_combo.addItem(str(scenario["name"]), int(scenario["id"]))
-        if previous_id is not None:
-            index = self.scenario_combo.findData(previous_id)
+        if selected_id is not None:
+            index = self.scenario_combo.findData(selected_id)
             if index >= 0:
                 self.scenario_combo.setCurrentIndex(index)
         self.scenario_combo.blockSignals(False)
         self._load_milestones()
+        if editor_state is not None and self.selected_scenario_id == previous_id:
+            self._restore_editor_state(editor_state)
+
+    def _capture_editor_state(self) -> dict[str, object]:
+        return {
+            "milestone_id": self._milestone_id,
+            "numeric_values": self._loaded_numeric_values,
+            "name": self.name_edit.text(),
+            "message": self.message_edit.toPlainText(),
+            "trigger": self.trigger_spin.value(),
+            "repeat": self.repeat_spin.value(),
+            "enabled": self.enabled_check.isChecked(),
+            "priority": self.priority_spin.value(),
+            "status": self.status_label.text(),
+        }
+
+    def _restore_editor_state(self, state: dict[str, object]) -> None:
+        milestone_id = state["milestone_id"]
+        self.milestone_list.blockSignals(True)
+        if milestone_id is not None:
+            for index in range(self.milestone_list.count()):
+                item = self.milestone_list.item(index)
+                if item.data(Qt.ItemDataRole.UserRole) == milestone_id:
+                    self.milestone_list.setCurrentItem(item)
+                    break
+            else:
+                self.milestone_list.blockSignals(False)
+                return
+        self.milestone_list.blockSignals(False)
+        self._milestone_id = milestone_id
+        self._loaded_numeric_values = state["numeric_values"]
+        self.name_edit.setText(str(state["name"]))
+        self.message_edit.setPlainText(str(state["message"]))
+        self.trigger_spin.setValue(int(state["trigger"]))
+        self.repeat_spin.setValue(int(state["repeat"]))
+        self.enabled_check.setChecked(bool(state["enabled"]))
+        self.priority_spin.setValue(int(state["priority"]))
+        self.status_label.setText(str(state["status"]))
+        self._refresh_controls()
 
     def set_locked(self, locked: bool) -> None:
         self._locked = bool(locked)
