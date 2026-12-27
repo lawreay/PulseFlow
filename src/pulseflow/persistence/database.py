@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 _SCHEMA_VERSION = 6
+_LEGACY_SIMULATION_MIGRATIONS = frozenset({2, 3, 4, 5})
 _MIGRATIONS = {
     1: (
         """CREATE TABLE categories (
@@ -139,9 +140,13 @@ class Database:
             current = connection.execute(
                 "SELECT COALESCE(MAX(version), 0) FROM schema_migrations"
             ).fetchone()[0]
+            fresh_install = current == 0
             if current > _SCHEMA_VERSION:
                 raise RuntimeError("Database schema is newer than this PulseFlow version")
             for version in range(current + 1, _SCHEMA_VERSION + 1):
-                for statement in _MIGRATIONS[version]:
+                statements = _MIGRATIONS[version]
+                if fresh_install and version in _LEGACY_SIMULATION_MIGRATIONS:
+                    statements = ()
+                for statement in statements:
                     connection.execute(statement)
                 connection.execute("INSERT INTO schema_migrations(version) VALUES (?)", (version,))
