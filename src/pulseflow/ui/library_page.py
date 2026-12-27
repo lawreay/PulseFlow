@@ -292,9 +292,11 @@ class LibraryPage(QWidget):
         message_layout.addWidget(self.message_list, 1)
 
         self.message_empty = QLabel("Select a category or add your first message.")
+        self.message_empty.setAccessibleName("Message list guidance")
         self.message_empty.setObjectName("muted")
         message_layout.addWidget(self.message_empty)
         self.status_label = QLabel("")
+        self.status_label.setAccessibleName("Message library status")
         self.status_label.setObjectName("muted")
         message_layout.addWidget(self.status_label)
 
