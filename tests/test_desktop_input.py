@@ -27,6 +27,7 @@ class FakeUser32:
 
     def ShowWindow(self, handle: int, command: int) -> int:
         self.calls.append(("show", handle, command))
+        self.is_minimized = False
         return 1
 
     def SetForegroundWindow(self, handle: int) -> int:
@@ -48,6 +49,12 @@ class FakeUser32:
 
     def BringWindowToTop(self, handle: int) -> bool:
         self.calls.append(("bring-to-top", handle))
+        return True
+
+    def SetWindowPos(
+        self, handle: int, _after: int, _x: int, _y: int, _width: int, _height: int, flags: int
+    ) -> bool:
+        self.calls.append(("set-window-pos", handle, flags))
         return True
 
 
@@ -104,6 +111,7 @@ def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
     assert user32.calls == [
         ("attach", 1, 2, True),
         ("attach", 1, 3, True),
+        ("set-window-pos", 42, 67),
         ("bring-to-top", 42),
         ("activate", 42),
         ("attach", 1, 3, False),
@@ -172,7 +180,12 @@ def test_capture_stores_window_bounds_and_normalizes_empty_title(monkeypatch) ->
     monkeypatch.setattr(
         desktop_input.ctypes,
         "windll",
-        SimpleNamespace(user32=SimpleNamespace(GetForegroundWindow=lambda: 42)),
+        SimpleNamespace(
+            user32=SimpleNamespace(
+                GetForegroundWindow=lambda: 42,
+                GetWindowThreadProcessId=lambda _handle, _pid: 1,
+            ),
+        ),
         raising=False,
     )
     monkeypatch.setattr(WindowsDesktopInput, "_window_title", staticmethod(lambda _h: ""))
@@ -210,20 +223,19 @@ def test_send_rejects_secondary_monitor_target_before_click(monkeypatch) -> None
     assert not any(call[0] in {"click", "copy", "hotkey", "press"} for call in calls)
 
 
-def test_send_rejects_window_that_moved_before_activation(monkeypatch) -> None:
+def test_send_recalculates_input_point_when_window_moves_and_resizes(monkeypatch) -> None:
     calls: list[tuple[object, ...]] = []
     user32 = FakeUser32()
     install_input_stubs(monkeypatch, user32, calls)
     monkeypatch.setattr(
         WindowsDesktopInput,
         "_window_bounds",
-        staticmethod(lambda _handle: (0, 0, 1000, 700)),
+        staticmethod(lambda _handle: (100, 50, 1000, 650)),
     )
 
-    with pytest.raises(RuntimeError, match="moved or resized"):
-        WindowsDesktopInput().send_text(target(), "Hello")
+    WindowsDesktopInput().send_text(target(), "Hello")
 
-    assert not any(call[0] == "click" for call in calls)
+    assert ("click", 475, 575) in calls
 
 
 def test_minimized_target_is_restored_before_activation(monkeypatch) -> None:
