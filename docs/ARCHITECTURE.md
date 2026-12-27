@@ -21,7 +21,7 @@ PulseFlow is a local-first Windows desktop application with three user-facing wo
 - The listener stops after one click or when capture is cancelled.
 - Sending requires the captured window to still exist.
 - The captured window handle, title, and bounds are checked before sending. A maximised target is not unmaximised; a minimised target is restored. The target is foregrounded and verified before the captured point is clicked, then verified again before clipboard paste and Enter. Activation failure aborts without pasting.
-- Point-based capture cannot detect page-level scrolling or dynamic layout changes; users must recapture after those changes.
+- Point-based visual capture cannot detect page-level scrolling or dynamic layout changes; users must recapture after those changes. Semantic Windows UI Automation control discovery is deferred because browser accessibility exposure varies by application and needs separate Windows validation.
 - A target mismatch or automation exception stops the timer and session.
 - Sessions and sequence plans are capped at 30 sends. Fixed and randomized delays cannot be configured below 10 seconds or above 120 seconds.
 - The user can stop a session at any time.
