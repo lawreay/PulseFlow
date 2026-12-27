@@ -306,6 +306,7 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
     assert window.pause_button.accessibleName() == "Pause simulation"
     assert window.resume_button.accessibleName() == "Resume simulation"
     assert window.stop_button.accessibleName() == "Stop simulation"
+    assert window.reset_emergency_button.accessibleName() == "Reset emergency stop"
 
     library = window.library_page
     category_title = next(
@@ -318,6 +319,8 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
     assert message_title.buddy() is library.message_list
     assert library.add_category_button.accessibleName() == "Add message category"
     assert library.delete_message_button.accessibleName() == "Delete selected message"
+    assert library.import_button.accessibleName() == "Import messages from TXT or CSV"
+    assert library.export_button.accessibleName() == "Export selected category as TXT or CSV"
 
     scenario_page = window.scenario_page
     category_label = next(
@@ -369,5 +372,7 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
         "QTabBar::tab:focus",
     ):
         assert selector in stylesheet
+    assert "color: #667085;" in stylesheet
+    assert "background: #f2f4f7;" in stylesheet
 
     window.close()
