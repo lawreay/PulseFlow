@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pulseflow.adapters.simulator import LocalSimulatorAdapter
+from pulseflow.app.starter_content import ensure_starter_content
 from pulseflow.persistence.database import Database
 from pulseflow.repositories.event_history_repository import EventHistoryRepository
 from pulseflow.repositories.library_repository import LibraryRepository
@@ -46,11 +47,13 @@ def build_application_services(
     directory = Path(data_directory) if data_directory is not None else default_data_directory()
     directory.mkdir(parents=True, exist_ok=True)
     database = Database(directory / "pulseflow.sqlite3")
+    library = LibraryRepository(database)
+    ensure_starter_content(database)
     return ApplicationServices(
         data_directory=directory,
         database=database,
-        library=LibraryRepository(database),
-        message_library=MessageLibraryService(database),
+        library=library,
+        message_library=MessageLibraryService(database, library),
         scenarios=ScenarioRepository(database),
         targets=TargetManager(LocalSimulatorAdapter),
         event_history=EventHistoryRepository(database),
