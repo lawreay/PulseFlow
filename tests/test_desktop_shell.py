@@ -29,9 +29,10 @@ def test_desktop_shell_loads_scenarios_and_manages_targets(tmp_path, qapp) -> No
     assert window.scenario_combo.count() == 1
     assert window.selected_scenario_id == scenario_id
     assert window.target_list.count() == 0
-    assert window.workspace_tabs.count() == 3
+    assert window.workspace_tabs.count() == 4
     assert window.workspace_tabs.tabText(1) == "Message library"
     assert window.workspace_tabs.tabText(2) == "Scenarios"
+    assert window.workspace_tabs.tabText(3) == "Milestones"
 
     target_id = window.add_target("QA target")
 
