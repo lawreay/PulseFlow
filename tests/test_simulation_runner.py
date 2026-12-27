@@ -286,3 +286,37 @@ def test_runner_emergency_stop_blocks_further_events(setup):
     runner.stop()
     coordinator.reset_emergency_stop()
     assert coordinator.emergency_stopped is False
+
+
+
+def test_runner_skips_stale_queued_milestone_after_edit_and_uses_new_configuration(setup):
+    _, scenarios, scenario_id, engine = setup
+    milestone_id = scenarios.add_milestone(
+        scenario_id,
+        "Original",
+        1,
+        message="Original queued message",
+    )
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+    runner.start()
+    runner._prepare_pending_tick()
+
+    scenarios.update_milestone(
+        milestone_id,
+        "Revised",
+        2,
+        message="Revised message",
+    )
+
+    first_tick = runner.emit_next()
+    assert [event.message for event in first_tick] == ["Scenario message one"]
+    assert all(event.message != "Original queued message" for event in target.events)
+    assert scenarios.list_milestones(scenario_id)[0]["fired"] == 0
+
+    second_tick = runner.emit_next()
+    assert [event.message for event in second_tick] == [
+        "Revised message",
+        "Scenario message two",
+    ]
+    assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1

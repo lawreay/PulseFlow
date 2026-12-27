@@ -22,6 +22,7 @@ class _PendingEvent:
     event: ChatEvent
     milestone_id: int | None = None
     one_time: bool = False
+    milestone_snapshot: dict[str, object] | None = None
 
 
 class SimulationRunner:
@@ -121,6 +122,7 @@ class SimulationRunner:
                     if not self.engine.claim_milestone(
                         pending.milestone_id,
                         pending.event.event_number,
+                        expected_milestone=pending.milestone_snapshot,
                     ):
                         self._pending_index += 1
                         continue
@@ -183,6 +185,7 @@ class SimulationRunner:
                     ),
                     milestone_id=int(milestone["id"]),
                     one_time=milestone["repeat_every"] is None,
+                    milestone_snapshot=milestone,
                 )
             )
         pending.append(
