@@ -195,7 +195,6 @@ def test_dashboard_disables_start_when_scenario_has_no_messages(tmp_path, qapp) 
     window.close()
 
 
-
 def test_library_deletion_refreshes_milestone_scenario_selection(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Scenario messages")
