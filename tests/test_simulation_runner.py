@@ -319,3 +319,35 @@ def test_runner_skips_stale_queued_milestone_after_edit_and_uses_new_configurati
         "Scenario message two",
     ]
     assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1
+
+
+def test_runner_requeues_same_tick_milestone_after_configuration_edit(setup):
+    _, scenarios, scenario_id, engine = setup
+    milestone_id = scenarios.add_milestone(
+        scenario_id,
+        "Original",
+        1,
+        message="Original queued message",
+    )
+    target = LocalSimulatorAdapter()
+    runner = SimulationRunner(engine, target, scenario_id)
+    runner.start()
+    runner._prepare_pending_tick()
+
+    scenarios.update_milestone(
+        milestone_id,
+        "Revised",
+        1,
+        message="Revised same-tick message",
+        priority=5,
+    )
+
+    emitted = runner.emit_next()
+
+    assert [event.message for event in emitted] == [
+        "Revised same-tick message",
+        "Scenario message one",
+    ]
+    assert [event.event_index for event in emitted] == [1, 2]
+    assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1
+
