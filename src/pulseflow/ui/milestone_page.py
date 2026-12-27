@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
+    QPlainTextEdit,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -82,7 +83,7 @@ class MilestonePage(QWidget):
         if scenario_id is None:
             raise ValueError("Create a scenario before adding milestones")
         name = self.name_edit.text().strip()
-        message = self.message_edit.text().strip()
+        message = self.message_edit.toPlainText().strip()
         if not name:
             raise ValueError("Milestone name cannot be empty")
         if not message:
@@ -173,7 +174,7 @@ class MilestonePage(QWidget):
         )
         self._milestone_id = milestone_id
         self.name_edit.setText(str(milestone["name"]))
-        self.message_edit.setText(str(milestone["message"]))
+        self.message_edit.setPlainText(str(milestone["message"]))
         self.trigger_spin.setValue(int(milestone["trigger_at"]))
         self.repeat_spin.setValue(int(milestone["repeat_every"] or 0))
         self.enabled_check.setChecked(bool(milestone["enabled"]))
@@ -226,8 +227,10 @@ class MilestonePage(QWidget):
         self.name_edit = QLineEdit()
         self.name_edit.setAccessibleName("Milestone name")
         self.name_edit.textChanged.connect(self._refresh_controls)
-        self.message_edit = QLineEdit()
+        self.message_edit = QPlainTextEdit()
         self.message_edit.setAccessibleName("Milestone message")
+        self.message_edit.setPlaceholderText("Message emitted when this milestone is due")
+        self.message_edit.setMinimumHeight(110)
         self.message_edit.textChanged.connect(self._refresh_controls)
         self.trigger_spin = QSpinBox()
         self.trigger_spin.setRange(1, 100000000)
@@ -283,7 +286,7 @@ class MilestonePage(QWidget):
             editable
             and has_scenario
             and bool(self.name_edit.text().strip())
-            and bool(self.message_edit.text().strip())
+            and bool(self.message_edit.toPlainText().strip())
         )
 
     def _require_unlocked(self) -> None:
