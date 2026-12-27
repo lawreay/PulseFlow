@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QMessageBox
 
 from pulseflow.app.container import build_application_services
 from pulseflow.domain.simulation import SimulatorStatus
+from pulseflow.services.scenario_engine import ScenarioEngine
 from pulseflow.ui.main_window import MainWindow
 
 
@@ -225,8 +226,34 @@ def test_message_library_edit_preserves_milestone_draft(tmp_path, qapp) -> None:
     page.message_edit.setPlainText("Draft message")
 
     window.library_page.add_message("Another library message")
+    window._on_scenarios_changed(scenario_id)
+    assert page.name_edit.text() == "Unsaved milestone"
+    assert page.message_edit.toPlainText() == "Draft message"
+
+    window._on_library_changed(categories_changed=True)
 
     assert page.name_edit.text() == "Unsaved milestone"
     assert page.message_edit.toPlainText() == "Draft message"
     assert page.selected_scenario_id == scenario_id
+    window.close()
+
+
+def test_milestone_firing_status_refreshes_after_simulation_event(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Milestone firing")
+    services.library.add_message(category_id, "Scenario message")
+    scenario_id = services.scenarios.create_scenario("Firing scenario", category_id)
+    milestone_id = services.scenarios.add_milestone(
+        scenario_id, "First event", 1, None, "Milestone message", True, 0
+    )
+    window = MainWindow(services)
+    page = window.milestone_page
+
+    assert "Fired" not in page.milestone_list.item(0).text()
+    engine = ScenarioEngine(services.scenarios, services.library)
+    assert engine.claim_milestone(milestone_id, 1)
+
+    window._on_events_emitted("test-target", ())
+
+    assert "Fired" in page.milestone_list.item(0).text()
     window.close()
