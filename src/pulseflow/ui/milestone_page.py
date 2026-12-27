@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -148,7 +148,6 @@ class MilestonePage(QWidget):
                     f"{state}{fired}"
                 )
                 item.setData(Qt.ItemDataRole.UserRole, int(milestone["id"]))
-                item.setSizeHint(item.sizeHint())
                 self.milestone_list.addItem(item)
         self.new_milestone()
         self._refresh_controls()
