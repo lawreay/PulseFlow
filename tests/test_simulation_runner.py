@@ -288,7 +288,6 @@ def test_runner_emergency_stop_blocks_further_events(setup):
     assert coordinator.emergency_stopped is False
 
 
-
 def test_runner_skips_stale_queued_milestone_after_edit_and_uses_new_configuration(setup):
     _, scenarios, scenario_id, engine = setup
     milestone_id = scenarios.add_milestone(
