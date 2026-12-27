@@ -658,6 +658,7 @@ class MainWindow(QMainWindow):
     @Slot(str, object)
     def _on_events_emitted(self, _target_id: str, _events: object) -> None:
         self.refresh()
+        self.milestone_page.refresh()
 
     @Slot(str, str, str)
     def _on_worker_state_changed(self, target_id: str, state: str, reason: str) -> None:
@@ -681,6 +682,7 @@ class MainWindow(QMainWindow):
             self._workers.pop(target_id, None)
         self._cleanup_stopped_registrations()
         self.refresh()
+        self.milestone_page.refresh()
 
     def _cleanup_stopped_registrations(self) -> None:
         for target_id in self.services.safety.target_ids:
