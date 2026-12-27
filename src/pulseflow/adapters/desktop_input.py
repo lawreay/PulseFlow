@@ -99,7 +99,7 @@ class WindowsDesktopInput:
                         int(x),
                         int(y),
                         handle,
-                        self._window_title(handle),
+                        self._window_title(handle) or "(untitled window)",
                         self._window_bounds(handle),
                     )
                     self._captured.put_nowait(target)
