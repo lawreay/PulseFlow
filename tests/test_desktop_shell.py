@@ -104,9 +104,7 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     assert window.scenario_page.save_scenario_button.isEnabled() is False
 
     window.pause_button.click()
-    assert wait_until(
-        lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused"
-    ), (
+    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused"), (
         f"pause did not complete: state={window._safety_states.get(target_id)}, "
         f"events={services.event_history.count_for_target(target_id)}"
     )
@@ -116,9 +114,7 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     )
 
     window.resume_button.click()
-    assert wait_until(
-        lambda: window._safety_states.get(target_id, ("", ""))[0] == "running"
-    ), (
+    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "running"), (
         f"resume did not complete: state={window._safety_states.get(target_id)}, "
         f"events={services.event_history.count_for_target(target_id)}"
     )
