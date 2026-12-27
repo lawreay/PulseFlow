@@ -125,7 +125,6 @@ class MilestonePage(QWidget):
         self.new_milestone()
         self._load_milestones()
         self.status_label.setText("Milestone deleted.")
-        if scenario_id is not None:
         return True
 
     def _load_milestones(self, *_args: object) -> None:
