@@ -5,6 +5,7 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
     QFrame,
     QHBoxLayout,
@@ -409,6 +410,7 @@ class MainWindow(QMainWindow):
         try:
             self.desktop_input.begin_capture()
         except Exception as exc:
+            QApplication.beep()
             QMessageBox.warning(self, "Target capture unavailable", str(exc))
             return
         self.target_description.setText(
@@ -614,6 +616,7 @@ class MainWindow(QMainWindow):
             self.session_status.setText("Session stopped")
 
     def _show_error(self, message: str) -> None:
+        QApplication.beep()
         QMessageBox.warning(self, "PulseFlow", message)
 
     def closeEvent(self, event: QCloseEvent) -> None:
