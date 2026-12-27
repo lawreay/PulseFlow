@@ -16,6 +16,8 @@ class MessageSource(Protocol):
 class LiveSessionController:
     """Select and send one random message per caller-driven timer tick."""
 
+    MAX_MESSAGES_PER_SESSION = 30
+
     def __init__(
         self,
         message_source: MessageSource,
@@ -24,8 +26,8 @@ class LiveSessionController:
         selector: RandomMessageSelector | None = None,
         max_messages: int = 30,
     ) -> None:
-        if max_messages < 1:
-            raise ValueError("Session message limit must be positive")
+        if not 1 <= max_messages <= self.MAX_MESSAGES_PER_SESSION:
+            raise ValueError("Session message limit must be between 1 and 30")
         self._message_source = message_source
         self._send_text = send_text
         self._selector = selector or RandomMessageSelector()
