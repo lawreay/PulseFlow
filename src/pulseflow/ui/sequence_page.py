@@ -214,6 +214,12 @@ class SequencePage(QWidget):
 
     def set_locked(self, locked: bool) -> None:
         self._locked = bool(locked)
+        self.category_combo.setEnabled(not self._locked)
+        self.repeat_spin.setEnabled(not self._locked)
+        self.conditional_check.setEnabled(not self._locked)
+        self.conditional_spin.setEnabled(
+            not self._locked and self.conditional_check.isChecked()
+        )
         self._refresh_controls()
 
     def _require_unlocked(self) -> None:
