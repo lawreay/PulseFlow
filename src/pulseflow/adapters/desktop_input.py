@@ -38,7 +38,7 @@ class WindowsDesktopInput:
 
     def begin_capture(self) -> None:
         """Listen for the next left click outside PulseFlow."""
-        if __import__("os").name != "nt":
+        if os.name != "nt":
             raise RuntimeError("Desktop input targeting is supported on Windows only")
         from pynput import mouse
 
