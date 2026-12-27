@@ -60,9 +60,7 @@ def ensure_starter_content(database: Database) -> bool:
         if seeded is not None:
             return False
 
-        has_categories = connection.execute(
-            "SELECT 1 FROM categories LIMIT 1"
-        ).fetchone()
+        has_categories = connection.execute("SELECT 1 FROM categories LIMIT 1").fetchone()
         inserted = has_categories is None
 
         if inserted:
@@ -76,8 +74,7 @@ def ensure_starter_content(database: Database) -> bool:
                 for message in messages:
                     content = unicodedata.normalize("NFC", message.strip())
                     connection.execute(
-                        "INSERT INTO messages(category_id, content, content_key) "
-                        "VALUES (?, ?, ?)",
+                        "INSERT INTO messages(category_id, content, content_key) VALUES (?, ?, ?)",
                         (category_id, content, content.casefold()),
                     )
 
