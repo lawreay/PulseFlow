@@ -391,7 +391,6 @@ class MainWindow(QMainWindow):
         scenario_layout.addWidget(scenario_help)
         scenario_label = QLabel("Available scenarios")
         scenario_label.setObjectName("field-label")
-        scenario_label.setBuddy(self.scenario_combo if hasattr(self, "scenario_combo") else None)
         self.scenario_combo = QComboBox()
         self.scenario_combo.setAccessibleName("Available simulation scenarios")
         scenario_label.setBuddy(self.scenario_combo)
