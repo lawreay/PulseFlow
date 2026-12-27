@@ -20,6 +20,11 @@ from PySide6.QtWidgets import (
 
 from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
 from pulseflow.app.container import ApplicationServices
+from pulseflow.services.interval_scheduler import (
+    IntervalMode,
+    IntervalSchedule,
+    IntervalScheduler,
+)
 from pulseflow.services.live_session import LiveSessionController
 from pulseflow.ui.library_page import LibraryPage
 from pulseflow.ui.sequence_page import SequencePage
@@ -37,6 +42,7 @@ class MainWindow(QMainWindow):
         self.desktop_input = WindowsDesktopInput()
         self.target: CapturedTarget | None = None
         self.session: LiveSessionController | None = None
+        self.interval_scheduler: IntervalScheduler | None = None
         self.setWindowTitle("PulseFlow")
         self.setMinimumSize(900, 640)
         self.resize(1120, 760)
@@ -51,6 +57,7 @@ class MainWindow(QMainWindow):
         self.capture_timeout_timer.timeout.connect(self._cancel_target_capture)
 
         self.session_timer = QTimer(self)
+        self.session_timer.setSingleShot(True)
         self.session_timer.timeout.connect(self._send_next_message)
 
         self.refresh_categories()
@@ -161,17 +168,57 @@ class MainWindow(QMainWindow):
         panel_layout.addWidget(self.target_description)
 
         settings = QHBoxLayout()
-        delay_group = QVBoxLayout()
-        delay_label = QLabel("Delay between messages")
+
+        interval_mode_group = QVBoxLayout()
+        interval_mode_label = QLabel("Interval mode")
+        interval_mode_label.setObjectName("field-label")
+        self.interval_mode_combo = QComboBox()
+        self.interval_mode_combo.addItem("Fixed", IntervalMode.FIXED.value)
+        self.interval_mode_combo.addItem("Random range", IntervalMode.RANDOM.value)
+        self.interval_mode_combo.setAccessibleName("Message interval mode")
+        interval_mode_label.setBuddy(self.interval_mode_combo)
+        self.interval_mode_combo.currentIndexChanged.connect(self._on_interval_mode_changed)
+        interval_mode_group.addWidget(interval_mode_label)
+        interval_mode_group.addWidget(self.interval_mode_combo)
+
+        self.fixed_delay_widget = QWidget()
+        delay_group = QVBoxLayout(self.fixed_delay_widget)
+        delay_group.setContentsMargins(0, 0, 0, 0)
+        delay_label = QLabel("Fixed delay")
         delay_label.setObjectName("field-label")
         self.delay_spin = QSpinBox()
         self.delay_spin.setRange(self.MINIMUM_INTERVAL_SECONDS, 120)
         self.delay_spin.setValue(20)
         self.delay_spin.setSuffix(" seconds")
-        self.delay_spin.setAccessibleName("Delay between messages in seconds")
+        self.delay_spin.setAccessibleName("Fixed delay between messages in seconds")
         delay_label.setBuddy(self.delay_spin)
         delay_group.addWidget(delay_label)
         delay_group.addWidget(self.delay_spin)
+
+        self.random_interval_widget = QWidget()
+        random_layout = QVBoxLayout(self.random_interval_widget)
+        random_layout.setContentsMargins(0, 0, 0, 0)
+        random_label = QLabel("Random delay range")
+        random_label.setObjectName("field-label")
+        random_row = QHBoxLayout()
+        self.minimum_delay_spin = QSpinBox()
+        self.minimum_delay_spin.setRange(self.MINIMUM_INTERVAL_SECONDS, 120)
+        self.minimum_delay_spin.setValue(10)
+        self.minimum_delay_spin.setSuffix(" sec min")
+        self.minimum_delay_spin.setAccessibleName("Minimum randomized interval in seconds")
+        self.maximum_delay_spin = QSpinBox()
+        self.maximum_delay_spin.setRange(self.MINIMUM_INTERVAL_SECONDS, 120)
+        self.maximum_delay_spin.setValue(30)
+        self.maximum_delay_spin.setSuffix(" sec max")
+        self.maximum_delay_spin.setAccessibleName("Maximum randomized interval in seconds")
+        self.minimum_delay_spin.valueChanged.connect(self._on_minimum_delay_changed)
+        self.maximum_delay_spin.valueChanged.connect(self._on_maximum_delay_changed)
+        random_row.addWidget(self.minimum_delay_spin)
+        random_row.addWidget(self.maximum_delay_spin)
+        random_label.setBuddy(self.minimum_delay_spin)
+        random_layout.addWidget(random_label)
+        random_layout.addLayout(random_row)
+
         limit_group = QVBoxLayout()
         limit_label = QLabel("Maximum messages per session")
         limit_label.setObjectName("field-label")
@@ -182,8 +229,11 @@ class MainWindow(QMainWindow):
         limit_label.setBuddy(self.limit_spin)
         limit_group.addWidget(limit_label)
         limit_group.addWidget(self.limit_spin)
-        settings.addLayout(delay_group)
-        settings.addSpacing(24)
+        settings.addLayout(interval_mode_group)
+        settings.addSpacing(16)
+        settings.addWidget(self.fixed_delay_widget)
+        settings.addWidget(self.random_interval_widget)
+        settings.addSpacing(16)
         settings.addLayout(limit_group)
         settings.addStretch(1)
         panel_layout.addLayout(settings)
@@ -301,6 +351,31 @@ class MainWindow(QMainWindow):
         if hasattr(self, "sequence_hint_label"):
             self.sequence_hint_label.setVisible(use_sequence and self.sequence_combo.count() == 0)
 
+    def _on_interval_mode_changed(self, *_args: object) -> None:
+        random_mode = self.interval_mode_combo.currentData() == IntervalMode.RANDOM.value
+        self.fixed_delay_widget.setVisible(not random_mode)
+        self.random_interval_widget.setVisible(random_mode)
+
+    def _on_minimum_delay_changed(self, value: int) -> None:
+        self.maximum_delay_spin.setMinimum(value)
+
+    def _on_maximum_delay_changed(self, value: int) -> None:
+        self.minimum_delay_spin.setMaximum(value)
+
+    def _build_interval_schedule(self) -> IntervalSchedule:
+        if self.interval_mode_combo.currentData() == IntervalMode.RANDOM.value:
+            return IntervalSchedule(
+                mode=IntervalMode.RANDOM,
+                minimum_seconds=self.minimum_delay_spin.value(),
+                maximum_seconds=self.maximum_delay_spin.value(),
+            )
+        delay = self.delay_spin.value()
+        return IntervalSchedule(
+            mode=IntervalMode.FIXED,
+            minimum_seconds=delay,
+            maximum_seconds=delay,
+        )
+
     def _on_library_changed(self, categories_changed: bool) -> None:
         selected_id = self.library_page.selected_category_id if categories_changed else None
         self.refresh_categories(selected_id)
@@ -368,6 +443,7 @@ class MainWindow(QMainWindow):
             return
 
         try:
+            self.interval_scheduler = IntervalScheduler(self._build_interval_schedule())
             self.session = LiveSessionController(
                 self.services.library,
                 lambda text: self.desktop_input.send_text(self.target, text),
@@ -383,7 +459,6 @@ class MainWindow(QMainWindow):
                 if category_id is None:
                     raise ValueError("Create or select a category containing messages first.")
                 self.session.start(int(category_id))
-            self.session_timer.setInterval(self.delay_spin.value() * 1000)
             self._send_next_message()
         except Exception as exc:
             self._show_error(str(exc))
@@ -391,7 +466,6 @@ class MainWindow(QMainWindow):
             return
 
         if self.session is not None and self.session.active:
-            self.session_timer.start()
             self.session_status.setText("Session active")
             self.start_button.setEnabled(False)
             self.stop_button.setEnabled(True)
@@ -399,7 +473,10 @@ class MainWindow(QMainWindow):
             self.source_mode_combo.setEnabled(False)
             self.category_combo.setEnabled(False)
             self.sequence_combo.setEnabled(False)
+            self.interval_mode_combo.setEnabled(False)
             self.delay_spin.setEnabled(False)
+            self.minimum_delay_spin.setEnabled(False)
+            self.maximum_delay_spin.setEnabled(False)
             self.limit_spin.setEnabled(False)
             self.library_page.set_locked(True)
             self.sequence_page.set_locked(True)
@@ -424,6 +501,9 @@ class MainWindow(QMainWindow):
             elif reached_limit:
                 self.session_status.setText("Session limit reached")
             return
+        if self.interval_scheduler is not None:
+            next_delay = self.interval_scheduler.next_delay_seconds()
+            self.session_timer.start(next_delay * 1000)
 
     def stop_session(self) -> None:
         self.session_timer.stop()
@@ -435,8 +515,12 @@ class MainWindow(QMainWindow):
         self.source_mode_combo.setEnabled(True)
         self.category_combo.setEnabled(True)
         self.sequence_combo.setEnabled(True)
+        self.interval_mode_combo.setEnabled(True)
         self.delay_spin.setEnabled(True)
+        self.minimum_delay_spin.setEnabled(True)
+        self.maximum_delay_spin.setEnabled(True)
         self.limit_spin.setEnabled(True)
+        self.interval_scheduler = None
         self.library_page.set_locked(False)
         self.sequence_page.set_locked(False)
         if self.session_status.text() != "Session limit reached":
