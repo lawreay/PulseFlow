@@ -10,6 +10,8 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPushButton,
     QSpinBox,
@@ -40,7 +42,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.services = services
         self.desktop_input = WindowsDesktopInput()
-        self.target: CapturedTarget | None = None
+        self.targets: list[CapturedTarget] = []
+        self._target_rotation_index = 0
         self.session: LiveSessionController | None = None
         self.interval_scheduler: IntervalScheduler | None = None
         self.setWindowTitle("PulseFlow")
@@ -143,29 +146,44 @@ class MainWindow(QMainWindow):
         panel_layout.addWidget(self.sequence_hint_label)
 
         target_header = QHBoxLayout()
-        target_label = QLabel("Target input")
+        target_label = QLabel("Target inputs · sequential rotation")
         target_label.setObjectName("field-label")
         target_header.addWidget(target_label)
         target_header.addStretch(1)
-        self.capture_target_button = QPushButton("Capture input box")
+        self.capture_target_button = QPushButton("Add target")
         self.capture_target_button.setObjectName("quiet-button")
-        self.capture_target_button.setAccessibleName("Capture target comment input box")
+        self.capture_target_button.setAccessibleName("Add target comment input box")
         target_label.setBuddy(self.capture_target_button)
         self.capture_target_button.clicked.connect(self._begin_target_capture)
         target_header.addWidget(self.capture_target_button)
         panel_layout.addLayout(target_header)
 
         self.target_description = QLabel(
-            "No target selected. Capture the input box, then keep the page layout "
-            "still during the session."
+            "No targets selected. Add one or more input boxes. Targets are used in capture order."
         )
         self.target_description.setWordWrap(True)
-        self.target_description.setAccessibleName("Captured target input")
+        self.target_description.setAccessibleName("Captured target inputs")
         self.target_description.setObjectName("muted")
         self.target_description.setTextInteractionFlags(
             Qt.TextInteractionFlag.TextSelectableByMouse
         )
         panel_layout.addWidget(self.target_description)
+
+        target_list_row = QHBoxLayout()
+        self.target_list = QListWidget()
+        self.target_list.setAccessibleName("Captured target input list")
+        self.target_list.setAccessibleDescription(
+            "Messages rotate through these targets sequentially, one target at a time."
+        )
+        self.target_list.setMaximumHeight(96)
+        self.target_list.currentRowChanged.connect(self._refresh_target_controls)
+        self.remove_target_button = QPushButton("Remove selected")
+        self.remove_target_button.setObjectName("danger-outline-button")
+        self.remove_target_button.setAccessibleName("Remove selected target input")
+        self.remove_target_button.clicked.connect(self._remove_selected_target)
+        target_list_row.addWidget(self.target_list, 1)
+        target_list_row.addWidget(self.remove_target_button)
+        panel_layout.addLayout(target_list_row)
 
         settings = QHBoxLayout()
 
@@ -384,6 +402,8 @@ class MainWindow(QMainWindow):
         self.refresh_sequences()
 
     def _begin_target_capture(self) -> None:
+        if self.session is not None and self.session.active:
+            return
         if self.session_timer.isActive():
             return
         try:
@@ -391,12 +411,13 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             QMessageBox.warning(self, "Target capture unavailable", str(exc))
             return
-        self.target = None
         self.target_description.setText(
-            "Waiting for your next click. PulseFlow is minimised; click directly inside "
-            "the target comment input box."
+            "Waiting for your next click. PulseFlow is minimised; click inside the input box "
+            "you want to add. Existing targets will be kept."
         )
         self.capture_target_button.setEnabled(False)
+        self.target_list.setEnabled(False)
+        self.remove_target_button.setEnabled(False)
         self.showMinimized()
         self.capture_timer.start()
         self.capture_timeout_timer.start()
@@ -405,7 +426,9 @@ class MainWindow(QMainWindow):
         self.capture_timer.stop()
         self.desktop_input.cancel_capture()
         self.capture_target_button.setEnabled(True)
-        self.target_description.setText("Target capture timed out. Try capturing the input again.")
+        self.target_list.setEnabled(True)
+        self._update_target_description("Target capture timed out. Existing targets were kept.")
+        self._refresh_target_controls()
         self.showNormal()
         self.raise_()
         self.activateWindow()
@@ -416,14 +439,75 @@ class MainWindow(QMainWindow):
             return
         self.capture_timer.stop()
         self.capture_timeout_timer.stop()
-        self.target = target
         self.capture_target_button.setEnabled(True)
-        self.target_description.setText(
-            f"Captured: {target.window_title} · position {target.x}, {target.y}"
-        )
+        self.target_list.setEnabled(True)
+        if any(
+            existing.window_handle == target.window_handle
+            and existing.x == target.x
+            and existing.y == target.y
+            for existing in self.targets
+        ):
+            self._show_error("That exact input target is already in the list.")
+        else:
+            self.targets.append(target)
+            self._refresh_target_list(len(self.targets) - 1)
+        self._update_target_description()
+        self._refresh_target_controls()
         self.showNormal()
         self.raise_()
         self.activateWindow()
+
+    def _refresh_target_list(self, selected_index: int | None = None) -> None:
+        self.target_list.clear()
+        for index, target in enumerate(self.targets, start=1):
+            item = QListWidgetItem(
+                f"{index}. {target.window_title}  ·  input at {target.x}, {target.y}"
+            )
+            self.target_list.addItem(item)
+        if selected_index is not None and 0 <= selected_index < self.target_list.count():
+            self.target_list.setCurrentRow(selected_index)
+        elif self.target_list.count():
+            self.target_list.setCurrentRow(0)
+        self._refresh_target_controls()
+
+    def _update_target_description(self, prefix: str | None = None) -> None:
+        if not self.targets:
+            description = "No targets selected. Add one or more input boxes."
+        elif len(self.targets) == 1:
+            description = "1 target captured. Messages will be sent to this input."
+        else:
+            description = (
+                f"{len(self.targets)} targets captured. Messages rotate through them "
+                "sequentially, one message at a time."
+            )
+        if prefix:
+            description = f"{prefix} {description}"
+        self.target_description.setText(description)
+
+    def _refresh_target_controls(self, *_args: object) -> None:
+        editable = self.session is None or not self.session.active
+        self.remove_target_button.setEnabled(
+            editable and self.target_list.currentRow() >= 0
+        )
+        self.target_list.setEnabled(editable)
+
+    def _remove_selected_target(self) -> None:
+        if self.session is not None and self.session.active:
+            return
+        row = self.target_list.currentRow()
+        if row < 0:
+            return
+        self.targets.pop(row)
+        self._target_rotation_index = 0
+        self._refresh_target_list(min(row, len(self.targets) - 1) if self.targets else None)
+        self._update_target_description()
+
+    def _send_to_next_target(self, text: str) -> None:
+        if not self.targets:
+            raise RuntimeError("No target inputs are configured")
+        target = self.targets[self._target_rotation_index]
+        self.desktop_input.send_text(target, text)
+        self._target_rotation_index = (self._target_rotation_index + 1) % len(self.targets)
 
     def start_session(self) -> None:
         if (
@@ -438,15 +522,16 @@ class MainWindow(QMainWindow):
         ):
             self._show_error("Create a sequence with at least one step first.")
             return
-        if self.target is None:
-            self._show_error("Capture the target comment input box first.")
+        if not self.targets:
+            self._show_error("Add at least one target input box first.")
             return
 
         try:
             self.interval_scheduler = IntervalScheduler(self._build_interval_schedule())
+            self._target_rotation_index = 0
             self.session = LiveSessionController(
                 self.services.library,
-                lambda text: self.desktop_input.send_text(self.target, text),
+                self._send_to_next_target,
                 max_messages=self.limit_spin.value(),
             )
             if self.source_mode_combo.currentData() == "sequence":
@@ -470,6 +555,8 @@ class MainWindow(QMainWindow):
             self.start_button.setEnabled(False)
             self.stop_button.setEnabled(True)
             self.capture_target_button.setEnabled(False)
+            self.target_list.setEnabled(False)
+            self.remove_target_button.setEnabled(False)
             self.source_mode_combo.setEnabled(False)
             self.category_combo.setEnabled(False)
             self.sequence_combo.setEnabled(False)
@@ -512,6 +599,8 @@ class MainWindow(QMainWindow):
         self.start_button.setEnabled(True)
         self.stop_button.setEnabled(False)
         self.capture_target_button.setEnabled(True)
+        self.target_list.setEnabled(True)
+        self._refresh_target_controls()
         self.source_mode_combo.setEnabled(True)
         self.category_combo.setEnabled(True)
         self.sequence_combo.setEnabled(True)
