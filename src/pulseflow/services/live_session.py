@@ -74,7 +74,11 @@ class LiveSessionController:
 
         message = self._selector.next_message(messages)
         content = str(message["content"])
-        self._send_text(content)
+        try:
+            self._send_text(content)
+        except Exception:
+            self.stop()
+            raise
         self._sent_count += 1
         if self._sent_count >= self._max_messages:
             self.stop()
