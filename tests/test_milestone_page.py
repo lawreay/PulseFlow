@@ -82,7 +82,7 @@ def test_new_milestone_clears_current_selection_and_reselects_existing_rule(
     first_id = services.scenarios.add_milestone(
         scenario_id, "First", 10, None, "First message", True, 0
     )
-    second_id = services.scenarios.add_milestone(
+    services.scenarios.add_milestone(
         scenario_id, "Second", 20, None, "Second message", True, 0
     )
     page = MilestonePage(services)
