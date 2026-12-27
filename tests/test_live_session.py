@@ -93,3 +93,111 @@ def test_live_session_stops_when_desktop_sender_fails() -> None:
 
     assert session.active is False
     assert session.sent_count == 0
+
+
+
+class MultiCategoryMessageSource:
+    def __init__(self, categories: dict[int, list[dict[str, object]]]) -> None:
+        self.categories = categories
+
+    def list_messages(self, category_id: int) -> list[dict[str, object]]:
+        return self.categories.get(category_id, [])
+
+
+def test_live_session_executes_saved_sequence_in_order() -> None:
+    from pulseflow.services.sequence_engine import SequenceStep
+
+    source = MultiCategoryMessageSource(
+        {
+            3: [{"id": 1, "content": "First category"}],
+            4: [{"id": 2, "content": "Second category"}],
+        }
+    )
+    sent: list[str] = []
+    session = LiveSessionController(source, sent.append)
+
+    session.start_sequence(
+        [
+            SequenceStep(category_id=3, repeat_count=2),
+            SequenceStep(category_id=4, after_sent_count=2),
+        ]
+    )
+
+    assert session.send_next() == "First category"
+    assert session.send_next() == "First category"
+    assert session.send_next() == "Second category"
+    assert session.active is False
+    assert session.sequence_complete is True
+    assert sent == ["First category", "First category", "Second category"]
+
+
+def test_live_session_defers_conditional_sequence_step_until_due() -> None:
+    from pulseflow.services.sequence_engine import SequenceStep
+
+    source = MultiCategoryMessageSource(
+        {
+            3: [{"id": 1, "content": "Regular"}],
+            4: [{"id": 2, "content": "Conditional"}],
+        }
+    )
+    sent: list[str] = []
+    session = LiveSessionController(source, sent.append)
+
+    session.start_sequence(
+        [
+            SequenceStep(category_id=3, repeat_count=2),
+            SequenceStep(category_id=4, after_sent_count=3),
+            SequenceStep(category_id=3, repeat_count=2),
+        ]
+    )
+
+    for _ in range(5):
+        session.send_next()
+
+    assert sent == ["Regular", "Regular", "Regular", "Conditional", "Regular"]
+    assert session.sequence_complete is True
+
+
+def test_live_session_sequence_respects_session_message_limit() -> None:
+    from pulseflow.services.sequence_engine import SequenceStep
+
+    source = MultiCategoryMessageSource({3: [{"id": 1, "content": "Regular"}]})
+    sent: list[str] = []
+    session = LiveSessionController(source, sent.append, max_messages=2)
+
+    session.start_sequence([SequenceStep(category_id=3, repeat_count=3)])
+
+    assert session.send_next() == "Regular"
+    assert session.send_next() == "Regular"
+    assert session.active is False
+    assert session.sequence_complete is False
+    assert sent == ["Regular", "Regular"]
+
+
+def test_live_session_rejects_sequence_categories_without_messages() -> None:
+    from pulseflow.services.sequence_engine import SequenceStep
+
+    session = LiveSessionController(MultiCategoryMessageSource({}), lambda _text: None)
+
+    with pytest.raises(ValueError, match="category 9 has no messages"):
+        session.start_sequence([SequenceStep(category_id=9)])
+
+    assert session.active is False
+
+
+def test_live_session_does_not_commit_sequence_step_when_sender_fails() -> None:
+    from pulseflow.services.sequence_engine import SequenceStep
+
+    def fail_send(_text: str) -> None:
+        raise RuntimeError("target window changed")
+
+    source = MultiCategoryMessageSource({3: [{"id": 1, "content": "Regular"}]})
+    session = LiveSessionController(source, fail_send)
+    session.start_sequence([SequenceStep(category_id=3)])
+
+    with pytest.raises(RuntimeError, match="target window changed"):
+        session.send_next()
+
+    assert session.active is False
+    assert session.sent_count == 0
+    assert session.sequence_complete is False
