@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from pulseflow.adapters.desktop_input import CapturedTarget
 import pytest
 
+from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
 from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule
 from pulseflow.ui.main_window import MainWindow
