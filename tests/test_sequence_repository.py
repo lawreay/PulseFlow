@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from pulseflow.app.container import build_application_services
 from pulseflow.persistence.database import Database
 from pulseflow.repositories.library_repository import LibraryRepository
 from pulseflow.repositories.sequence_repository import SequenceRepository
@@ -128,10 +129,7 @@ def test_sequence_repository_rejects_unknown_sequence_ids(tmp_path) -> None:
         sequences.replace_steps(9999, [])
 
 
-
 def test_application_services_expose_sequence_repository(tmp_path) -> None:
-    from pulseflow.app.container import build_application_services
-
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Configured")
     sequence_id = services.sequences.create_sequence("Configured flow")
