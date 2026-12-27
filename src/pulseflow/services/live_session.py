@@ -109,10 +109,7 @@ class LiveSessionController:
         if self._sequence_engine is not None:
             self._sequence_engine.mark_sent()
         self._sent_count += 1
-        if (
-            self._sent_count >= self._max_messages
-            or self.sequence_complete
-        ):
+        if self._sent_count >= self._max_messages or self.sequence_complete:
             self.stop()
         return content
 
