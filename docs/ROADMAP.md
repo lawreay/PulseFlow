@@ -66,6 +66,10 @@
   - [x] Scenario milestone management UI (create, edit, enable/disable, priority, repeat interval, delete)
   - [x] Emergency-stop and reset controls
 - [ ] Accessibility and keyboard navigation review
+  - [x] Accessible names and label relationships for desktop controls
+  - [x] Visible keyboard focus for text fields, checkboxes, lists, buttons, and tabs
+  - [x] Automated accessibility regression coverage
+  - [ ] Manual Windows keyboard, screen-reader, High Contrast, and 200% text-scaling verification
 
 ## Phase 5 — Release hardening
 - [ ] Windows packaging
