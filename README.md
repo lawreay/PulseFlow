@@ -16,7 +16,8 @@ PulseFlow is a Windows 10/11 desktop tool for sending randomly selected messages
 - Maximum interval: 120 seconds.
 - Maximum session size: 30 messages.
 - No immediate repeat when the selected category has alternatives.
-- Target window is checked before each send; a missing or changed target stops the session.
+- PulseFlow activates the captured target window before clicking. It preserves maximised windows and restores only minimised ones.
+- Target handle, title, and bounds are verified before and after the click; failed activation aborts before paste or submit.
 - No account passwords, cookies, tokens, or platform credentials are stored.
 - No background startup, hidden service, inbound comment reading, or cloud telemetry.
 
