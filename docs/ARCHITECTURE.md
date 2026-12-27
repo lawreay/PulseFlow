@@ -24,7 +24,7 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 - The app does not store platform credentials, cookies, or tokens.
 
 ## Data compatibility
-Older versions created scenario, milestone, and simulator tables. The current application no longer imports or uses those modules. Existing tables are intentionally retained by SQLite migrations to avoid deleting old user data during upgrade.
+Fresh installations create only the current category, message, and app-settings tables. Older installations may already contain scenario, milestone, and simulator tables; upgrades preserve those tables and their data but the current application no longer imports or uses them. Historical migrations remain available for upgrades from older schema versions.
 
 ## Testing
 Pure selection and session behaviour is tested without desktop automation. Windows target capture and real input submission require manual verification on Windows against a private test destination.
