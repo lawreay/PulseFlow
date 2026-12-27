@@ -39,12 +39,26 @@ class FakeUser32:
     def GetForegroundWindow(self) -> int:
         return self.foreground
 
+    def GetWindowThreadProcessId(self, handle: int, _process_id) -> int:
+        return {10: 2, 42: 3}.get(handle, 0)
+
+    def AttachThreadInput(self, source: int, target: int, attach: bool) -> bool:
+        self.calls.append(("attach", source, target, attach))
+        return True
+
+    def BringWindowToTop(self, handle: int) -> bool:
+        self.calls.append(("bring-to-top", handle))
+        return True
+
 
 def install_input_stubs(monkeypatch, user32: FakeUser32, calls: list) -> None:
     monkeypatch.setattr(
         desktop_input.ctypes,
         "windll",
-        SimpleNamespace(user32=user32),
+        SimpleNamespace(
+            user32=user32,
+            kernel32=SimpleNamespace(GetCurrentThreadId=lambda: 1),
+        ),
         raising=False,
     )
     monkeypatch.setattr(
@@ -87,8 +101,35 @@ def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
         ("hotkey", "ctrl", "v"),
         ("press", "enter"),
     ]
-    assert user32.calls == [("activate", 42)]
+    assert user32.calls == [
+        ("attach", 1, 2, True),
+        ("attach", 1, 3, True),
+        ("bring-to-top", 42),
+        ("activate", 42),
+        ("attach", 1, 3, False),
+        ("attach", 1, 2, False),
+    ]
 
+
+
+def test_send_attaches_input_queues_when_switching_from_another_target(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    user32.foreground = 99
+    original = user32.GetWindowThreadProcessId
+
+    def thread_for_window(handle: int, process_id) -> int:
+        return {99: 8, 42: 9}.get(handle, original(handle, process_id))
+
+    user32.GetWindowThreadProcessId = thread_for_window
+    install_input_stubs(monkeypatch, user32, calls)
+
+    WindowsDesktopInput().send_text(target(), "Second target")
+
+    assert ("attach", 1, 8, True) in user32.calls
+    assert ("attach", 1, 9, True) in user32.calls
+    assert ("attach", 1, 9, False) in user32.calls
+    assert ("attach", 1, 8, False) in user32.calls
 
 def test_send_aborts_without_clicking_if_target_cannot_be_activated(monkeypatch) -> None:
     calls: list[tuple[object, ...]] = []
