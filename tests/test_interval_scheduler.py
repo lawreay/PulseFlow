@@ -69,3 +69,9 @@ def test_random_interval_can_use_the_same_lower_and_upper_bound() -> None:
     )
 
     assert scheduler.next_delay_seconds() == 15
+
+
+
+def test_interval_schedule_rejects_unknown_mode() -> None:
+    with pytest.raises(ValueError, match="mode must be fixed or random"):
+        IntervalSchedule(mode="burst", minimum_seconds=10, maximum_seconds=10)
