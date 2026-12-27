@@ -5,9 +5,19 @@ from __future__ import annotations
 import ctypes
 import os
 import queue
+from ctypes import wintypes
 from dataclasses import dataclass
 from threading import Lock, Timer
 from typing import Any
+
+
+class _Rect(ctypes.Structure):
+    _fields_ = [
+        ("left", ctypes.c_long),
+        ("top", ctypes.c_long),
+        ("right", ctypes.c_long),
+        ("bottom", ctypes.c_long),
+    ]
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,8 +40,31 @@ class WindowsDesktopInput:
         self._lock = Lock()
 
     @staticmethod
-    def _window_title(handle: int) -> str:
+    def _user32() -> Any:
+        """Return user32 with pointer-sized HWND signatures configured."""
         user32 = ctypes.windll.user32
+        signatures = {
+            "GetForegroundWindow": ([], wintypes.HWND),
+            "GetWindowTextLengthW": ([wintypes.HWND], ctypes.c_int),
+            "GetWindowTextW": ([wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+            "GetWindowRect": ([wintypes.HWND, ctypes.POINTER(_Rect)], wintypes.BOOL),
+            "IsWindow": ([wintypes.HWND], wintypes.BOOL),
+            "ShowWindow": ([wintypes.HWND, ctypes.c_int], wintypes.BOOL),
+            "SetForegroundWindow": ([wintypes.HWND], wintypes.BOOL),
+        }
+        for name, (argtypes, restype) in signatures.items():
+            try:
+                function = getattr(user32, name)
+                function.argtypes = argtypes
+                function.restype = restype
+            except (AttributeError, TypeError):
+                # Simple test doubles do not expose ctypes function signature attributes.
+                continue
+        return user32
+
+    @staticmethod
+    def _window_title(handle: int) -> str:
+        user32 = WindowsDesktopInput._user32()
         length = user32.GetWindowTextLengthW(handle)
         buffer = ctypes.create_unicode_buffer(length + 1)
         user32.GetWindowTextW(handle, buffer, length + 1)
@@ -39,16 +72,8 @@ class WindowsDesktopInput:
 
     @staticmethod
     def _window_bounds(handle: int) -> tuple[int, int, int, int]:
-        class Rect(ctypes.Structure):
-            _fields_ = [
-                ("left", ctypes.c_long),
-                ("top", ctypes.c_long),
-                ("right", ctypes.c_long),
-                ("bottom", ctypes.c_long),
-            ]
-
-        rect = Rect()
-        if not ctypes.windll.user32.GetWindowRect(handle, ctypes.byref(rect)):
+        rect = _Rect()
+        if not WindowsDesktopInput._user32().GetWindowRect(handle, ctypes.byref(rect)):
             raise RuntimeError("Could not read the target window bounds")
         return rect.left, rect.top, rect.right, rect.bottom
 
@@ -66,7 +91,7 @@ class WindowsDesktopInput:
                 return None
 
             def capture_after_focus_changes() -> None:
-                handle = int(ctypes.windll.user32.GetForegroundWindow())
+                handle = int(self._user32().GetForegroundWindow() or 0)
                 if not handle:
                     return
                 try:
@@ -108,7 +133,7 @@ class WindowsDesktopInput:
         if not text.strip():
             raise ValueError("Cannot send an empty message")
 
-        user32 = ctypes.windll.user32
+        user32 = self._user32()
         if not user32.IsWindow(target.window_handle):
             raise RuntimeError("The captured target window is no longer available")
         if self._window_bounds(target.window_handle) != target.window_bounds:
@@ -118,13 +143,13 @@ class WindowsDesktopInput:
         import pyperclip
 
         # PulseFlow may cover the captured point after it is restored from target capture.
-        # Minimise it at session start, then explicitly foreground the captured app before
-        # clicking. Never paste unless Windows confirms that the intended window is active.
+        # Foreground the captured app before clicking. Never paste unless Windows confirms
+        # that the intended window is active.
         user32.ShowWindow(target.window_handle, 9)  # SW_RESTORE
         user32.SetForegroundWindow(target.window_handle)
         pyautogui.sleep(0.15)
 
-        active_handle = int(user32.GetForegroundWindow())
+        active_handle = int(user32.GetForegroundWindow() or 0)
         if (
             active_handle != target.window_handle
             or self._window_title(active_handle) != target.window_title
@@ -136,7 +161,7 @@ class WindowsDesktopInput:
             )
 
         pyautogui.click(target.x, target.y)
-        active_handle = int(user32.GetForegroundWindow())
+        active_handle = int(user32.GetForegroundWindow() or 0)
         if (
             active_handle != target.window_handle
             or self._window_title(active_handle) != target.window_title
