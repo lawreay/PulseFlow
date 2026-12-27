@@ -30,6 +30,7 @@ from pulseflow.domain.simulation import ManagedTarget, SafetyReason, SafetyState
 from pulseflow.services.scenario_engine import ScenarioEngine
 from pulseflow.services.simulation_runner import SimulationRunner
 from pulseflow.ui.library_page import LibraryPage
+from pulseflow.ui.scenario_page import ScenarioPage
 from pulseflow.ui.simulation_worker import SimulationWorker
 
 
@@ -471,8 +472,11 @@ class MainWindow(QMainWindow):
 
         self.library_page = LibraryPage(self.services)
         self.library_page.library_changed.connect(self._on_library_changed)
+        self.scenario_page = ScenarioPage(self.services)
+        self.scenario_page.scenarios_changed.connect(self._on_scenarios_changed)
         self.workspace_tabs.addTab(simulation_page, "Simulation")
         self.workspace_tabs.addTab(self.library_page, "Message library")
+        self.workspace_tabs.addTab(self.scenario_page, "Scenarios")
         main_area_layout.addWidget(self.workspace_tabs, 1)
 
         root_layout.addWidget(sidebar)
@@ -493,11 +497,17 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, "Could not add target", str(exc))
 
     def _on_library_changed(self) -> None:
+        self.scenario_page.refresh_categories()
         self._refresh_scenarios()
         self._refresh_controls()
 
-    def _refresh_scenarios(self) -> None:
-        previous_id = self.selected_scenario_id
+    def _on_scenarios_changed(self, scenario_id: object = None) -> None:
+        preferred_id = scenario_id if isinstance(scenario_id, int) else None
+        self._refresh_scenarios(preferred_id=preferred_id)
+        self._refresh_controls()
+
+    def _refresh_scenarios(self, preferred_id: int | None = None) -> None:
+        previous_id = preferred_id if preferred_id is not None else self.selected_scenario_id
         self.scenario_combo.clear()
         for scenario in self.services.scenarios.list_scenarios():
             self.scenario_combo.addItem(str(scenario["name"]), int(scenario["id"]))
@@ -507,7 +517,16 @@ class MainWindow(QMainWindow):
                 self.scenario_combo.setCurrentIndex(index)
         has_scenarios = self.scenario_combo.count() > 0
         self.scenario_combo.setEnabled(has_scenarios)
-        self.scenario_empty.setVisible(not has_scenarios)
+        if not has_scenarios:
+            self.scenario_empty.setText("No saved scenarios are available yet.")
+            self.scenario_empty.setVisible(True)
+        elif not self._selected_scenario_has_messages():
+            self.scenario_empty.setText(
+                "The selected scenario has no messages. Add a message to one of its categories."
+            )
+            self.scenario_empty.setVisible(True)
+        else:
+            self.scenario_empty.setVisible(False)
 
     def _show_selected_target(self, *_args: object) -> None:
         target_id = self.selected_target_id
@@ -579,9 +598,22 @@ class MainWindow(QMainWindow):
         )
         emergency_latched = self.services.safety.emergency_stopped
         ready = snapshot is not None and snapshot.status is SimulatorStatus.READY
-        self.start_button.setEnabled(
-            ready and not active and self.selected_scenario_id is not None and not emergency_latched
-        )
+        scenario_has_messages = self._selected_scenario_has_messages()
+        if self.scenario_combo.count() == 0:
+            self.scenario_empty.setText("No saved scenarios are available yet.")
+            self.scenario_empty.setVisible(True)
+        elif not scenario_has_messages:
+            self.scenario_empty.setText(
+                "The selected scenario has no messages. Add a message to one of its categories."
+            )
+            self.scenario_empty.setVisible(True)
+        else:
+            self.scenario_empty.setVisible(False)
+        locked = bool(self._workers)
+        self.library_page.set_locked(locked)
+        self.scenario_page.set_locked(locked)
+        can_start = ready and not active and scenario_has_messages and not emergency_latched
+        self.start_button.setEnabled(can_start)
         self.pause_button.setEnabled(active and state == SafetyState.RUNNING.value)
         self.resume_button.setEnabled(
             active
@@ -598,6 +630,19 @@ class MainWindow(QMainWindow):
             "Retry emergency stop" if emergency_latched else "Emergency stop"
         )
         self.reset_emergency_button.setEnabled(emergency_latched)
+
+    def _selected_scenario_has_messages(self) -> bool:
+        scenario_id = self.selected_scenario_id
+        if scenario_id is None:
+            return False
+        try:
+            scenario = self.services.scenarios.get_scenario(scenario_id)
+            return any(
+                self.services.library.list_messages(int(category_id))
+                for category_id in scenario["category_ids"]
+            )
+        except (KeyError, RuntimeError, ValueError):
+            return False
 
     def _selected_worker(self) -> _WorkerHandle | None:
         target_id = self.selected_target_id

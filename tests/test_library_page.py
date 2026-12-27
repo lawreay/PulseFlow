@@ -75,3 +75,23 @@ def test_library_page_keeps_multiline_messages_in_csv(tmp_path, qapp) -> None:
     page.export_file(csv_path)
     assert "First line\nSecond line" in csv_path.read_text(encoding="utf-8")
     page.close()
+
+
+def test_library_page_locks_mutations_while_a_simulation_is_active(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    page = LibraryPage(services)
+    category_id = page.add_category("Locked")
+    page.set_locked(True)
+
+    assert page.add_category_button.isEnabled() is False
+    assert page.add_message_button.isEnabled() is False
+    assert page.import_button.isEnabled() is False
+    assert page.export_button.isEnabled() is True
+    with pytest.raises(RuntimeError, match="locked"):
+        page.add_message("Cannot change active scenario data")
+
+    page.set_locked(False)
+    assert page.add_message_button.isEnabled() is True
+    assert page.add_message("Editable again")
+    assert services.library.list_messages(category_id)
+    page.close()

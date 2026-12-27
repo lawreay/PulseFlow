@@ -33,6 +33,7 @@ class LibraryPage(QWidget):
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
         self.services = services
+        self._locked = False
         self._build_ui()
         self.refresh()
 
@@ -74,18 +75,21 @@ class LibraryPage(QWidget):
         self._refresh_controls()
 
     def add_category(self, name: str) -> int:
+        self._require_unlocked()
         category_id = self.services.library.create_category(name)
         self.refresh(selected_category_id=category_id)
         self.library_changed.emit()
         return category_id
 
     def rename_selected_category(self, name: str) -> None:
+        self._require_unlocked()
         category_id = self._require_category()
         self.services.library.rename_category(category_id, name)
         self.refresh(selected_category_id=category_id)
         self.library_changed.emit()
 
     def clean_selected_category(self, confirm: bool = False) -> int:
+        self._require_unlocked()
         category_id = self._require_category()
         if confirm:
             answer = QMessageBox.question(
@@ -103,6 +107,7 @@ class LibraryPage(QWidget):
         return removed
 
     def delete_selected_category(self, confirm: bool = False) -> bool:
+        self._require_unlocked()
         category_id = self._require_category()
         if confirm:
             answer = QMessageBox.question(
@@ -120,6 +125,7 @@ class LibraryPage(QWidget):
         return True
 
     def add_message(self, content: str) -> int:
+        self._require_unlocked()
         category_id = self._require_category()
         message_id = self.services.library.add_message(category_id, content)
         self.refresh_messages(selected_message_id=message_id)
@@ -128,6 +134,7 @@ class LibraryPage(QWidget):
         return message_id
 
     def update_selected_message(self, content: str) -> None:
+        self._require_unlocked()
         message_id = self._require_message()
         category_id = self._require_category()
         self.services.library.update_message(message_id, content)
@@ -136,6 +143,7 @@ class LibraryPage(QWidget):
         self.library_changed.emit()
 
     def delete_selected_message(self, confirm: bool = False) -> bool:
+        self._require_unlocked()
         message_id = self._require_message()
         category_id = self._require_category()
         if confirm:
@@ -155,6 +163,7 @@ class LibraryPage(QWidget):
         return True
 
     def import_file(self, path: str | Path) -> ImportReport:
+        self._require_unlocked()
         category_id = self._require_category()
         report = self.services.message_library.import_file(category_id, path)
         self.refresh_messages()
@@ -319,18 +328,28 @@ class LibraryPage(QWidget):
                     item.setText(f"{category['name']}  ·  {category['message_count']} messages")
                 break
 
+    def set_locked(self, locked: bool) -> None:
+        self._locked = bool(locked)
+        self._refresh_controls()
+
+    def _require_unlocked(self) -> None:
+        if self._locked:
+            raise RuntimeError("Message library is locked while a simulation is active")
+
     def _refresh_controls(self, *_args: object) -> None:
         has_category = self.selected_category_id is not None
         has_message = self.selected_message_id is not None
+        editable = not self._locked
         self.category_count_label.setText(str(self.category_list.count()))
-        self.rename_category_button.setEnabled(has_category)
-        self.clean_category_button.setEnabled(has_category)
-        self.delete_category_button.setEnabled(has_category)
-        self.add_message_button.setEnabled(has_category)
-        self.import_button.setEnabled(has_category)
+        self.add_category_button.setEnabled(editable)
+        self.rename_category_button.setEnabled(editable and has_category)
+        self.clean_category_button.setEnabled(editable and has_category)
+        self.delete_category_button.setEnabled(editable and has_category)
+        self.add_message_button.setEnabled(editable and has_category)
+        self.import_button.setEnabled(editable and has_category)
         self.export_button.setEnabled(has_category)
-        self.edit_message_button.setEnabled(has_message)
-        self.delete_message_button.setEnabled(has_message)
+        self.edit_message_button.setEnabled(editable and has_message)
+        self.delete_message_button.setEnabled(editable and has_message)
 
     def _require_category(self) -> int:
         category_id = self.selected_category_id
