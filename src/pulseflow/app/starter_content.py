@@ -53,6 +53,9 @@ def ensure_starter_content(database: Database) -> bool:
     marker also prevents deleted starter content from reappearing on later launches.
     """
     with database.transaction() as connection:
+        # Acquire the SQLite write reservation before checking the marker/library.
+        # This serializes simultaneous first launches across separate processes.
+        connection.execute("BEGIN IMMEDIATE")
         seeded = connection.execute(
             "SELECT 1 FROM app_settings WHERE setting_key = ?",
             (_STARTER_SETTING,),
