@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pulseflow.app.container import build_application_services
-from pulseflow.services.sequence_engine import SequenceStep
 from pulseflow.ui.main_window import MainWindow
 
 
