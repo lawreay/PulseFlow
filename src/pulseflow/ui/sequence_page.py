@@ -415,9 +415,7 @@ class SequencePage(QWidget):
         self.add_step_button.setEnabled(editable and has_sequence and has_category)
         self.update_step_button.setEnabled(editable and has_sequence and has_step and has_category)
         self.remove_step_button.setEnabled(editable and has_sequence and has_step)
-        self.move_up_button.setEnabled(
-            editable and has_step and row is not None and row > 0
-        )
+        self.move_up_button.setEnabled(editable and has_step and row is not None and row > 0)
         self.move_down_button.setEnabled(
             editable and has_step and row is not None and row < self.step_list.count() - 1
         )
