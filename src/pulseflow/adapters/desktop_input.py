@@ -12,6 +12,10 @@ from threading import Lock, Timer
 from typing import Any
 
 
+class _Point(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+
 class _Rect(ctypes.Structure):
     _fields_ = [
         ("left", ctypes.c_long),
@@ -50,6 +54,8 @@ class WindowsDesktopInput:
             "GetWindowTextLengthW": ([wintypes.HWND], ctypes.c_int),
             "GetWindowTextW": ([wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
             "GetWindowRect": ([wintypes.HWND, ctypes.POINTER(_Rect)], wintypes.BOOL),
+            "GetClientRect": ([wintypes.HWND, ctypes.POINTER(_Rect)], wintypes.BOOL),
+            "ClientToScreen": ([wintypes.HWND, ctypes.POINTER(_Point)], wintypes.BOOL),
             "IsWindow": ([wintypes.HWND], wintypes.BOOL),
             "IsIconic": ([wintypes.HWND], wintypes.BOOL),
             "ShowWindow": ([wintypes.HWND, ctypes.c_int], wintypes.BOOL),
@@ -127,10 +133,18 @@ class WindowsDesktopInput:
 
     @staticmethod
     def _window_bounds(handle: int) -> tuple[int, int, int, int]:
+        """Return the client area's screen-space bounds, excluding title bars and borders."""
+        user32 = WindowsDesktopInput._user32()
         rect = _Rect()
-        if not WindowsDesktopInput._user32().GetWindowRect(handle, ctypes.byref(rect)):
-            raise RuntimeError("Could not read the target window bounds")
-        return rect.left, rect.top, rect.right, rect.bottom
+        if not user32.GetClientRect(handle, ctypes.byref(rect)):
+            raise RuntimeError("Could not read the target client area")
+        top_left = _Point(rect.left, rect.top)
+        bottom_right = _Point(rect.right, rect.bottom)
+        if not user32.ClientToScreen(handle, ctypes.byref(top_left)) or not user32.ClientToScreen(
+            handle, ctypes.byref(bottom_right)
+        ):
+            raise RuntimeError("Could not map the target client area to screen coordinates")
+        return top_left.x, top_left.y, bottom_right.x, bottom_right.y
 
     def begin_capture(self) -> None:
         """Listen for the next left click outside PulseFlow."""
