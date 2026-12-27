@@ -19,9 +19,7 @@ class FakeMessageSource:
 
 def test_live_session_sends_only_messages_from_selected_category() -> None:
     sent: list[str] = []
-    source = FakeMessageSource(
-        [{"id": 1, "content": "First"}, {"id": 2, "content": "Second"}]
-    )
+    source = FakeMessageSource([{"id": 1, "content": "First"}, {"id": 2, "content": "Second"}])
     session = LiveSessionController(
         source,
         sent.append,
