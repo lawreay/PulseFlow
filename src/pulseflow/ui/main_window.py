@@ -499,10 +499,11 @@ class MainWindow(QMainWindow):
             except (TypeError, ValueError, RuntimeError) as exc:
                 QMessageBox.warning(self, "Could not add target", str(exc))
 
-    def _on_library_changed(self) -> None:
-        self.scenario_page.refresh_categories()
-        self._refresh_scenarios()
-        self.milestone_page.refresh()
+    def _on_library_changed(self, categories_changed: bool = False) -> None:
+        if categories_changed:
+            self.scenario_page.refresh_categories()
+            self._refresh_scenarios()
+            self.milestone_page.refresh()
         self._refresh_controls()
 
     def _on_scenarios_changed(self, scenario_id: object = None) -> None:
