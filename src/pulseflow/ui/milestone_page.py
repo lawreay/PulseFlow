@@ -14,8 +14,8 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMessageBox,
-    QPushButton,
     QPlainTextEdit,
+    QPushButton,
     QSpinBox,
     QVBoxLayout,
     QWidget,
@@ -26,6 +26,9 @@ from pulseflow.app.container import ApplicationServices
 
 class MilestonePage(QWidget):
     """Create and maintain event-count milestone rules for saved scenarios."""
+
+    _MAX_UI_INTEGER = 2_147_483_647
+    _MIN_UI_INTEGER = -2_147_483_648
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -66,8 +69,11 @@ class MilestonePage(QWidget):
         self._clear_form()
 
     def _clear_form(self) -> None:
-        self._milestone_id = None
+        self.milestone_list.blockSignals(True)
+        self.milestone_list.setCurrentRow(-1)
         self.milestone_list.clearSelection()
+        self.milestone_list.blockSignals(False)
+        self._milestone_id = None
         self.name_edit.clear()
         self.message_edit.clear()
         self.trigger_spin.setValue(1)
@@ -121,9 +127,7 @@ class MilestonePage(QWidget):
             )
             if answer is not QMessageBox.StandardButton.Yes:
                 return False
-        scenario_id = self.selected_scenario_id
         self.services.scenarios.delete_milestone(self._milestone_id)
-        self.new_milestone()
         self._load_milestones()
         self.status_label.setText("Milestone deleted.")
         return True
@@ -233,14 +237,14 @@ class MilestonePage(QWidget):
         self.message_edit.setMinimumHeight(110)
         self.message_edit.textChanged.connect(self._refresh_controls)
         self.trigger_spin = QSpinBox()
-        self.trigger_spin.setRange(1, 100000000)
+        self.trigger_spin.setRange(1, self._MAX_UI_INTEGER)
         self.trigger_spin.setAccessibleName("Milestone trigger event")
         self.repeat_spin = QSpinBox()
-        self.repeat_spin.setRange(0, 100000000)
+        self.repeat_spin.setRange(0, self._MAX_UI_INTEGER)
         self.repeat_spin.setSpecialValueText("One-time")
         self.repeat_spin.setAccessibleName("Milestone repeat interval, zero for one-time")
         self.priority_spin = QSpinBox()
-        self.priority_spin.setRange(-1000, 1000)
+        self.priority_spin.setRange(self._MIN_UI_INTEGER, self._MAX_UI_INTEGER)
         self.priority_spin.setAccessibleName("Milestone priority")
         form.addRow("Name", self.name_edit)
         form.addRow("Message", self.message_edit)
