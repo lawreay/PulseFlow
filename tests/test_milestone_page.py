@@ -121,3 +121,34 @@ def test_loading_and_saving_preserves_large_valid_values(tmp_path, qapp) -> None
     assert saved["priority"] == 2001
     assert saved["message"] == "Updated message"
     page.close()
+
+
+
+def test_editing_preserves_values_beyond_qspinbox_integer_range(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    scenario_id = _scenario(services, "64-bit values scenario")
+    milestone_id = services.scenarios.add_milestone(
+        scenario_id,
+        "Large rule",
+        3_000_000_000,
+        4_000_000_000,
+        "Original message",
+        True,
+        5_000_000_000,
+    )
+    page = MilestonePage(services)
+    page.milestone_list.setCurrentRow(0)
+
+    assert page.trigger_spin.value() == 2_147_483_647
+    assert page.repeat_spin.value() == 2_147_483_647
+    assert page.priority_spin.value() == 2_147_483_647
+
+    page.message_edit.setPlainText("Edited without changing numeric values")
+    page.save_milestone()
+
+    saved = services.scenarios.list_milestones(scenario_id)[0]
+    assert saved["id"] == milestone_id
+    assert saved["trigger_at"] == 3_000_000_000
+    assert saved["repeat_every"] == 4_000_000_000
+    assert saved["priority"] == 5_000_000_000
+    page.close()
