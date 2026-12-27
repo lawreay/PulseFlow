@@ -121,7 +121,8 @@ class MainWindow(QMainWindow):
         panel_layout.addLayout(target_header)
 
         self.target_description = QLabel(
-            "No target selected. Capture the input box, then keep the page layout still during the session."
+            "No target selected. Capture the input box, then keep the page layout "
+            "still during the session."
         )
         self.target_description.setWordWrap(True)
         self.target_description.setAccessibleName("Captured target input")
