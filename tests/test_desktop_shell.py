@@ -206,8 +206,27 @@ def test_library_deletion_refreshes_milestone_scenario_selection(tmp_path, qapp)
     assert window.milestone_page.milestone_list.count() == 1
 
     services.library.delete_category(category_id)
-    window._on_library_changed()
+    window._on_library_changed(categories_changed=True)
 
     assert window.milestone_page.scenario_combo.count() == 0
     assert window.milestone_page.milestone_list.count() == 0
     window.close()
+
+def test_message_library_edit_preserves_milestone_draft(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Draft preservation")
+    services.library.add_message(category_id, "Initial message")
+    scenario_id = services.scenarios.create_scenario("Draft scenario", category_id)
+    window = MainWindow(services)
+    page = window.milestone_page
+    page.new_milestone()
+    page.name_edit.setText("Unsaved milestone")
+    page.message_edit.setPlainText("Draft message")
+
+    window.library_page.add_message("Another library message")
+
+    assert page.name_edit.text() == "Unsaved milestone"
+    assert page.message_edit.toPlainText() == "Draft message"
+    assert page.selected_scenario_id == scenario_id
+    window.close()
+
