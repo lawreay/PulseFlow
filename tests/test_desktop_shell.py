@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
@@ -173,4 +174,20 @@ def test_selected_target_can_be_removed_without_clearing_other_targets(tmp_path,
     assert window.targets == [second]
     assert window.target_list.count() == 1
     assert window.remove_target_button.isEnabled() is True
+    window.close()
+
+
+
+def test_error_dialog_plays_system_beep(tmp_path, qapp, monkeypatch) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    beeps: list[bool] = []
+    warnings: list[tuple[object, ...]] = []
+    monkeypatch.setattr(QApplication, "beep", staticmethod(lambda: beeps.append(True)))
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings.append(args))
+
+    window._show_error("Target activation failed")
+
+    assert beeps == [True]
+    assert len(warnings) == 1
+    assert warnings[0][2] == "Target activation failed"
     window.close()
