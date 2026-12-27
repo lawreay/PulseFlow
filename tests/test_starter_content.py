@@ -54,9 +54,7 @@ def test_concurrent_first_launch_seeds_starter_content_once(tmp_path) -> None:
     second_database = Database(database_path)
 
     with ThreadPoolExecutor(max_workers=2) as executor:
-        results = list(
-            executor.map(ensure_starter_content, (first_database, second_database))
-        )
+        results = list(executor.map(ensure_starter_content, (first_database, second_database)))
 
     assert sorted(results) == [False, True]
     with first_database.transaction() as connection:
