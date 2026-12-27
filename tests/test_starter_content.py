@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from pulseflow.app.container import build_application_services
 from pulseflow.persistence.database import Database
 from pulseflow.repositories.library_repository import LibraryRepository
@@ -43,3 +45,20 @@ def test_deleted_starter_content_does_not_reappear_on_next_launch(tmp_path) -> N
     restarted = build_application_services(tmp_path)
 
     assert restarted.library.list_categories() == []
+
+
+def test_concurrent_first_launch_seeds_starter_content_once(tmp_path) -> None:
+    database_path = tmp_path / "pulseflow.sqlite3"
+    first_database = Database(database_path)
+    second_database = Database(database_path)
+
+    from pulseflow.app.starter_content import ensure_starter_content
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(
+            executor.map(ensure_starter_content, (first_database, second_database))
+        )
+
+    assert sorted(results) == [False, True]
+    categories = LibraryRepository(first_database).list_categories()
+    assert len(categories) == 5
