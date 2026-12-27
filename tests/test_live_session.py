@@ -6,6 +6,7 @@ import pytest
 
 from pulseflow.services.live_session import LiveSessionController
 from pulseflow.services.random_message_selector import RandomMessageSelector
+from pulseflow.services.sequence_engine import SequenceStep
 
 
 class FakeMessageSource:
@@ -105,8 +106,6 @@ class MultiCategoryMessageSource:
 
 
 def test_live_session_executes_saved_sequence_in_order() -> None:
-    from pulseflow.services.sequence_engine import SequenceStep
-
     source = MultiCategoryMessageSource(
         {
             3: [{"id": 1, "content": "First category"}],
