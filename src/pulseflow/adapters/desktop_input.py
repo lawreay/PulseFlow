@@ -1,0 +1,102 @@
+"""Windows desktop input adapter for an explicitly selected text field."""
+
+from __future__ import annotations
+
+import ctypes
+import queue
+import time
+from dataclasses import dataclass
+from threading import Lock
+from typing import Any
+
+
+@dataclass(frozen=True, slots=True)
+class CapturedTarget:
+    """The selected input point and its owning top-level Windows window."""
+
+    x: int
+    y: int
+    window_handle: int
+    window_title: str
+
+
+class WindowsDesktopInput:
+    """Capture one deliberate mouse click and send text to that same window."""
+
+    def __init__(self) -> None:
+        self._captured: queue.Queue[CapturedTarget] = queue.Queue(maxsize=1)
+        self._listener: Any = None
+        self._lock = Lock()
+
+    @staticmethod
+    def _window_title(handle: int) -> str:
+        user32 = ctypes.windll.user32
+        length = user32.GetWindowTextLengthW(handle)
+        buffer = ctypes.create_unicode_buffer(length + 1)
+        user32.GetWindowTextW(handle, buffer, length + 1)
+        return buffer.value
+
+    def begin_capture(self) -> None:
+        """Listen for the next left click outside PulseFlow."""
+        if __import__("os").name != "nt":
+            raise RuntimeError("Desktop input targeting is supported on Windows only")
+        from pynput import mouse
+
+        with self._lock:
+            self._captured = queue.Queue(maxsize=1)
+
+        def on_click(x: int, y: int, button: object, pressed: bool) -> bool | None:
+            if not pressed or button is not mouse.Button.left:
+                return None
+            time.sleep(0.15)
+            handle = int(ctypes.windll.user32.GetForegroundWindow())
+            title = self._window_title(handle)
+            if handle and title:
+                try:
+                    self._captured.put_nowait(
+                        CapturedTarget(int(x), int(y), handle, title)
+                    )
+                except queue.Full:
+                    pass
+            return False
+
+        self._listener = mouse.Listener(on_click=on_click)
+        self._listener.start()
+
+    def poll_captured_target(self) -> CapturedTarget | None:
+        """Return the captured target once, or None while capture is pending."""
+        try:
+            target = self._captured.get_nowait()
+        except queue.Empty:
+            return None
+        self.cancel_capture()
+        return target
+
+    def cancel_capture(self) -> None:
+        """Stop the global mouse listener if one is running."""
+        listener = self._listener
+        self._listener = None
+        if listener is not None:
+            listener.stop()
+
+    def send_text(self, target: CapturedTarget, text: str) -> None:
+        """Click the captured point, paste one message, and submit it."""
+        if not text.strip():
+            raise ValueError("Cannot send an empty message")
+        user32 = ctypes.windll.user32
+        if not user32.IsWindow(target.window_handle):
+            raise RuntimeError("The captured target window is no longer available")
+
+        import pyautogui
+        import pyperclip
+
+        pyautogui.click(target.x, target.y)
+        active_handle = int(user32.GetForegroundWindow())
+        if active_handle != target.window_handle:
+            raise RuntimeError(
+                "The captured application is no longer the active target. "
+                "Capture the input box again."
+            )
+        pyperclip.copy(text)
+        pyautogui.hotkey("ctrl", "v")
+        pyautogui.press("enter")
