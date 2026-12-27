@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pulseflow.app.container import build_application_services
+from pulseflow.services.sequence_engine import SequenceStep
 from pulseflow.ui.main_window import MainWindow
 
 
@@ -57,5 +58,36 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     assert window.delay_spin.accessibleName() == "Delay between messages in seconds"
     assert window.limit_spin.accessibleName() == "Maximum messages per session"
     assert "*:focus" in window.styleSheet()
+
+    window.close()
+
+
+
+def test_live_session_switches_between_category_and_saved_sequence_sources(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Sequence source")
+    services.library.add_message(category_id, "Ready")
+    window = MainWindow(services)
+
+    assert window.source_mode_combo.currentData() == "category"
+    assert window.category_combo.isHidden() is False
+    assert window.sequence_combo.isHidden() is True
+
+    sequence_id = window.sequence_page.add_sequence("Saved flow")
+    window.sequence_page.add_step(category_id)
+    assert window.sequence_combo.currentData() == sequence_id
+
+    window.source_mode_combo.setCurrentIndex(
+        window.source_mode_combo.findData("sequence")
+    )
+    assert window.category_combo.isHidden() is True
+    assert window.sequence_combo.isHidden() is False
+    assert window.sequence_hint_label.isHidden() is True
+
+    window.source_mode_combo.setCurrentIndex(
+        window.source_mode_combo.findData("category")
+    )
+    assert window.category_combo.isHidden() is False
+    assert window.sequence_combo.isHidden() is True
 
     window.close()
