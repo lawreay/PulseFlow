@@ -1,4 +1,4 @@
-"""Focused PulseFlow desktop shell for category-based live message sessions."""
+"""PulseFlow desktop shell for controlled category and sequence sessions."""
 
 from __future__ import annotations
 
@@ -307,6 +307,7 @@ class MainWindow(QMainWindow):
         selected_id = self.library_page.selected_category_id if categories_changed else None
         self.refresh_categories(selected_id)
         self.sequence_page.refresh_categories()
+        self.sequence_page.refresh_sequences()
         self.refresh_sequences()
 
     def _begin_target_capture(self) -> None:
