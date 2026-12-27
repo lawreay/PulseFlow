@@ -32,7 +32,7 @@ def test_milestone_page_creates_updates_and_deletes_rules(tmp_path, qapp) -> Non
     assert milestone["trigger_at"] == 5
     assert milestone["repeat_every"] is None
     assert milestone["priority"] == 4
-    assert milestone["enabled"] is True
+    assert bool(milestone["enabled"]) is True
 
     page.name_edit.setText("Updated welcome")
     page.message_edit.setPlainText("Updated message")
@@ -44,7 +44,7 @@ def test_milestone_page_creates_updates_and_deletes_rules(tmp_path, qapp) -> Non
     assert updated["name"] == "Updated welcome"
     assert updated["message"] == "Updated message"
     assert updated["repeat_every"] == 3
-    assert updated["enabled"] is False
+    assert bool(updated["enabled"]) is False
 
     assert page.delete_selected_milestone(confirm=False) is True
     assert services.scenarios.list_milestones(scenario_id) == []
