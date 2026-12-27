@@ -61,7 +61,6 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     window.close()
 
 
-
 def test_live_session_switches_between_category_and_saved_sequence_sources(tmp_path, qapp) -> None:
     services = build_application_services(tmp_path)
     category_id = services.library.create_category("Sequence source")
