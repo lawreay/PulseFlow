@@ -47,9 +47,7 @@ class SequenceEngine:
         )
         for step in steps:
             if step.after_sent_count is not None and step.after_sent_count > unconditional_capacity:
-                raise ValueError(
-                    "Conditional send count exceeds the available regular sends"
-                )
+                raise ValueError("Conditional send count exceeds the available regular sends")
 
         self._steps = tuple(steps)
         self._completed_repeats = [0] * len(self._steps)
