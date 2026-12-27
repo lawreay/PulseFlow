@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+import sys
+from types import ModuleType, SimpleNamespace
+
+import pytest
+
+import pulseflow.adapters.desktop_input as desktop_input
+from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
+
+
+class FakeUser32:
+    def __init__(self, *, activation_succeeds: bool = True) -> None:
+        self.foreground = 10
+        self.activation_succeeds = activation_succeeds
+        self.calls: list[tuple[object, ...]] = []
+
+    def IsWindow(self, handle: int) -> bool:
+        return handle == 42
+
+    def ShowWindow(self, handle: int, command: int) -> int:
+        self.calls.append(("show", handle, command))
+        return 1
+
+    def SetForegroundWindow(self, handle: int) -> int:
+        self.calls.append(("activate", handle))
+        if self.activation_succeeds:
+            self.foreground = handle
+            return 1
+        return 0
+
+    def GetForegroundWindow(self) -> int:
+        return self.foreground
+
+
+def install_input_stubs(monkeypatch, user32: FakeUser32, calls: list) -> None:
+    monkeypatch.setattr(
+        desktop_input.ctypes,
+        "windll",
+        SimpleNamespace(user32=user32),
+        raising=False,
+    )
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_title",
+        staticmethod(lambda _handle: "Target browser"),
+    )
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_bounds",
+        staticmethod(lambda _handle: (0, 0, 1200, 800)),
+    )
+
+    pyautogui = ModuleType("pyautogui")
+    pyautogui.sleep = lambda seconds: calls.append(("sleep", seconds))
+    pyautogui.click = lambda x, y: calls.append(("click", x, y))
+    pyautogui.hotkey = lambda *keys: calls.append(("hotkey", *keys))
+    pyautogui.press = lambda key: calls.append(("press", key))
+    pyperclip = ModuleType("pyperclip")
+    pyperclip.copy = lambda value: calls.append(("copy", value))
+    monkeypatch.setitem(sys.modules, "pyautogui", pyautogui)
+    monkeypatch.setitem(sys.modules, "pyperclip", pyperclip)
+
+
+def target() -> CapturedTarget:
+    return CapturedTarget(500, 700, 42, "Target browser", (0, 0, 1200, 800))
+
+
+def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    install_input_stubs(monkeypatch, user32, calls)
+
+    WindowsDesktopInput().send_text(target(), "Hello 👋")
+
+    assert calls == [
+        ("sleep", 0.15),
+        ("click", 500, 700),
+        ("copy", "Hello 👋"),
+        ("hotkey", "ctrl", "v"),
+        ("press", "enter"),
+    ]
+    assert user32.calls[:2] == [("show", 42, 9), ("activate", 42)]
+
+
+def test_send_aborts_without_clicking_if_target_cannot_be_activated(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32(activation_succeeds=False)
+    install_input_stubs(monkeypatch, user32, calls)
+
+    with pytest.raises(RuntimeError, match="Could not activate"):
+        WindowsDesktopInput().send_text(target(), "Hello")
+
+    assert not any(call[0] in {"click", "copy", "hotkey", "press"} for call in calls)
+
+
+def test_capture_stores_window_bounds_and_normalizes_empty_title(monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeListener:
+        def __init__(self, *, on_click) -> None:
+            captured["callback"] = on_click
+
+        def start(self) -> None:
+            pass
+
+        def stop(self) -> None:
+            pass
+
+    class ImmediateTimer:
+        def __init__(self, _delay, callback) -> None:
+            self.callback = callback
+
+        def start(self) -> None:
+            self.callback()
+
+    fake_mouse = SimpleNamespace(
+        Button=SimpleNamespace(left="left"),
+        Listener=FakeListener,
+    )
+    monkeypatch.setitem(sys.modules, "pynput", SimpleNamespace(mouse=fake_mouse))
+    monkeypatch.setattr(desktop_input.os, "name", "nt")
+    monkeypatch.setattr(desktop_input, "Timer", ImmediateTimer)
+    monkeypatch.setattr(
+        desktop_input.ctypes,
+        "windll",
+        SimpleNamespace(user32=SimpleNamespace(GetForegroundWindow=lambda: 42)),
+        raising=False,
+    )
+    monkeypatch.setattr(WindowsDesktopInput, "_window_title", staticmethod(lambda _h: ""))
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_bounds",
+        staticmethod(lambda _h: (1, 2, 900, 700)),
+    )
+
+    adapter = WindowsDesktopInput()
+    adapter.begin_capture()
+    callback = captured["callback"]
+    assert callback(500, 650, "left", True) is False
+
+    result = adapter.poll_captured_target()
+
+    assert result == CapturedTarget(
+        500,
+        650,
+        42,
+        "(untitled window)",
+        (1, 2, 900, 700),
+    )
+
+
+def test_send_rejects_window_that_moved_before_activation(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    install_input_stubs(monkeypatch, user32, calls)
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_bounds",
+        staticmethod(lambda _handle: (0, 0, 1000, 700)),
+    )
+
+    with pytest.raises(RuntimeError, match="moved or resized"):
+        WindowsDesktopInput().send_text(target(), "Hello")
+
+    assert not any(call[0] == "click" for call in calls)
