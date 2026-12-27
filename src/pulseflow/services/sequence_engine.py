@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class SequenceStep:
-    """One category in a sequence, optionally gated by prior successful sends."""
+    """One category in a sequence, optionally triggered after prior sends."""
 
     category_id: int
     repeat_count: int = 1
@@ -24,14 +24,12 @@ class SequenceStep:
 
 
 class SequenceEngine:
-    """Advance through ordered category steps only after successful sends.
+    """Advance through ordered steps and defer conditional insertions until due.
 
-    A conditional step waits until the caller reports enough successful sends
-    in the current sequence. Its threshold cannot exceed the number of sends
-    scheduled before that step, preventing permanently blocked plans. A blocked
-    step does not get skipped, preserving the configured order.
-
-    The complete plan is bounded to the product's 30-send cap.
+    An unmet conditional step is temporarily skipped so later regular steps can
+    continue. It is reconsidered before each send and takes its configured
+    position as soon as its successful-send threshold is reached. Progress is
+    committed only after the caller confirms a successful send.
     """
 
     MAX_MESSAGES_PER_SESSION = 30
@@ -39,58 +37,70 @@ class SequenceEngine:
     def __init__(self, steps: Sequence[SequenceStep]) -> None:
         if not steps:
             raise ValueError("A sequence must contain at least one step")
-        planned_before_step = 0
-        for step in steps:
-            if step.after_sent_count is not None and step.after_sent_count > planned_before_step:
-                raise ValueError(
-                    "Conditional send count cannot exceed sends scheduled before its step"
-                )
-            planned_before_step += step.repeat_count
-        if planned_before_step > self.MAX_MESSAGES_PER_SESSION:
+
+        planned_sends = sum(step.repeat_count for step in steps)
+        if planned_sends > self.MAX_MESSAGES_PER_SESSION:
             raise ValueError("A sequence cannot contain more than 30 planned sends")
+
+        unconditional_capacity = sum(
+            step.repeat_count for step in steps if step.after_sent_count is None
+        )
+        for step in steps:
+            if (
+                step.after_sent_count is not None
+                and step.after_sent_count > unconditional_capacity
+            ):
+                raise ValueError(
+                    "Conditional send count exceeds the available regular sends"
+                )
+
         self._steps = tuple(steps)
-        self._step_index = 0
-        self._completed_repeats = 0
-        self._pending = False
+        self._completed_repeats = [0] * len(self._steps)
+        self._pending_index: int | None = None
 
     @property
     def complete(self) -> bool:
         """Return whether every configured step has been completed."""
-        return self._step_index >= len(self._steps)
+        return all(
+            completed >= step.repeat_count
+            for completed, step in zip(self._completed_repeats, self._steps, strict=True)
+        )
 
     @property
     def current_step_index(self) -> int:
-        """Return the zero-based index of the current step, or len(steps) when done."""
-        return self._step_index
+        """Return the first incomplete step index, or len(steps) when complete."""
+        for index, (completed, step) in enumerate(
+            zip(self._completed_repeats, self._steps, strict=True)
+        ):
+            if completed < step.repeat_count:
+                return index
+        return len(self._steps)
 
     def next_category_id(self, sent_count: int) -> int | None:
-        """Return the next eligible category, or None while a condition is unmet."""
+        """Return the next eligible category, or None when no step is currently due."""
         if sent_count < 0:
             raise ValueError("Sent count cannot be negative")
-        self._pending = False
-        if self.complete:
-            return None
+        if self._pending_index is not None:
+            return self._steps[self._pending_index].category_id
 
-        step = self._steps[self._step_index]
-        if step.after_sent_count is not None and sent_count < step.after_sent_count:
-            return None
-
-        self._pending = True
-        return step.category_id
+        for index, step in enumerate(self._steps):
+            if self._completed_repeats[index] >= step.repeat_count:
+                continue
+            if step.after_sent_count is not None and sent_count < step.after_sent_count:
+                continue
+            self._pending_index = index
+            return step.category_id
+        return None
 
     def mark_sent(self) -> None:
-        """Commit one successful send and advance when the step is exhausted."""
-        if not self._pending or self.complete:
+        """Commit one successful send and complete a step when its repeats are done."""
+        if self._pending_index is None:
             raise RuntimeError("No eligible sequence message is awaiting confirmation")
 
-        self._pending = False
-        self._completed_repeats += 1
-        if self._completed_repeats >= self._steps[self._step_index].repeat_count:
-            self._step_index += 1
-            self._completed_repeats = 0
+        self._completed_repeats[self._pending_index] += 1
+        self._pending_index = None
 
     def reset(self) -> None:
         """Restart the sequence for a new session."""
-        self._step_index = 0
-        self._completed_repeats = 0
-        self._pending = False
+        self._completed_repeats = [0] * len(self._steps)
+        self._pending_index = None
