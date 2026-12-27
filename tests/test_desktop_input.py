@@ -233,4 +233,6 @@ def test_minimized_target_is_restored_before_activation(monkeypatch) -> None:
 
     WindowsDesktopInput().send_text(target(), "Hello")
 
-    assert user32.calls[:2] == [("show", 42, 9), ("activate", 42)]
+    assert user32.calls[0] == ("show", 42, 9)
+    assert ("bring-to-top", 42) in user32.calls
+    assert ("activate", 42) in user32.calls
