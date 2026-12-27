@@ -54,6 +54,7 @@ class MainWindow(QMainWindow):
         self.session_timer.timeout.connect(self._send_next_message)
 
         self.refresh_categories()
+        self.refresh_sequences()
 
     def _build_ui(self) -> None:
         root = QWidget()
@@ -99,14 +100,40 @@ class MainWindow(QMainWindow):
         panel_layout.addWidget(heading)
         panel_layout.addWidget(description)
 
-        category_label = QLabel("Message category")
-        category_label.setObjectName("field-label")
+        source_label = QLabel("Message source")
+        source_label.setObjectName("field-label")
+        self.source_mode_combo = QComboBox()
+        self.source_mode_combo.addItem("Random category", "category")
+        self.source_mode_combo.addItem("Saved sequence", "sequence")
+        self.source_mode_combo.setAccessibleName("Message source mode")
+        source_label.setBuddy(self.source_mode_combo)
+        self.source_mode_combo.currentIndexChanged.connect(self._on_source_mode_changed)
+        panel_layout.addWidget(source_label)
+        panel_layout.addWidget(self.source_mode_combo)
+
+        self.category_label = QLabel("Message category")
+        self.category_label.setObjectName("field-label")
         self.category_combo = QComboBox()
         self.category_combo.setAccessibleName("Message category")
-        category_label.setBuddy(self.category_combo)
+        self.category_label.setBuddy(self.category_combo)
         self.category_combo.setMinimumHeight(38)
-        panel_layout.addWidget(category_label)
+        panel_layout.addWidget(self.category_label)
         panel_layout.addWidget(self.category_combo)
+
+        self.sequence_label = QLabel("Saved sequence")
+        self.sequence_label.setObjectName("field-label")
+        self.sequence_combo = QComboBox()
+        self.sequence_combo.setAccessibleName("Saved message sequence")
+        self.sequence_label.setBuddy(self.sequence_combo)
+        self.sequence_combo.setMinimumHeight(38)
+        panel_layout.addWidget(self.sequence_label)
+        panel_layout.addWidget(self.sequence_combo)
+        self.sequence_hint_label = QLabel(
+            "No saved sequences yet. Create one in the Sequences workspace."
+        )
+        self.sequence_hint_label.setObjectName("muted")
+        self.sequence_hint_label.setWordWrap(True)
+        panel_layout.addWidget(self.sequence_hint_label)
 
         target_header = QHBoxLayout()
         target_label = QLabel("Target input")
@@ -164,7 +191,7 @@ class MainWindow(QMainWindow):
         actions = QHBoxLayout()
         self.start_button = QPushButton("Start session")
         self.start_button.setObjectName("primary-button")
-        self.start_button.setAccessibleName("Start random message session")
+        self.start_button.setAccessibleName("Start message session")
         self.start_button.clicked.connect(self.start_session)
         self.stop_button = QPushButton("Stop")
         self.stop_button.setObjectName("danger-button")
@@ -185,11 +212,13 @@ class MainWindow(QMainWindow):
 
         self.library_page = LibraryPage(self.services)
         self.sequence_page = SequencePage(self.services)
+        self.sequence_page.sequences_changed.connect(self.refresh_sequences)
         self.library_page.library_changed.connect(self._on_library_changed)
         self.tabs.addTab(self.live_page, "Live Session")
         self.tabs.addTab(self.library_page, "Message Library")
         self.tabs.addTab(self.sequence_page, "Sequences")
         layout.addWidget(self.tabs, 1)
+        self._on_source_mode_changed()
 
         self.setCentralWidget(root)
         self.setStyleSheet(
@@ -243,10 +272,40 @@ class MainWindow(QMainWindow):
             if index >= 0:
                 self.category_combo.setCurrentIndex(index)
 
+    def refresh_sequences(self, selected_sequence_id: int | None = None) -> None:
+        """Refresh the saved-sequence selector while preserving its selection."""
+        selected_id = (
+            selected_sequence_id
+            if selected_sequence_id is not None
+            else self.sequence_combo.currentData()
+        )
+        self.sequence_combo.clear()
+        for sequence in self.services.sequences.list_sequences():
+            if int(sequence["step_count"]) == 0:
+                continue
+            self.sequence_combo.addItem(str(sequence["name"]), int(sequence["id"]))
+        if selected_id is not None:
+            index = self.sequence_combo.findData(selected_id)
+            if index >= 0:
+                self.sequence_combo.setCurrentIndex(index)
+        self.sequence_hint_label.setVisible(self.sequence_combo.count() == 0)
+
+    def _on_source_mode_changed(self, *_args: object) -> None:
+        use_sequence = self.source_mode_combo.currentData() == "sequence"
+        self.category_label.setVisible(not use_sequence)
+        self.category_combo.setVisible(not use_sequence)
+        self.sequence_label.setVisible(use_sequence)
+        self.sequence_combo.setVisible(use_sequence)
+        if hasattr(self, "sequence_hint_label"):
+            self.sequence_hint_label.setVisible(
+                use_sequence and self.sequence_combo.count() == 0
+            )
+
     def _on_library_changed(self, categories_changed: bool) -> None:
         selected_id = self.library_page.selected_category_id if categories_changed else None
         self.refresh_categories(selected_id)
         self.sequence_page.refresh_categories()
+        self.refresh_sequences()
 
     def _begin_target_capture(self) -> None:
         if self.session_timer.isActive():
@@ -291,9 +350,11 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def start_session(self) -> None:
-        category_id = self.category_combo.currentData()
-        if category_id is None:
+        if self.source_mode_combo.currentData() == "category" and self.category_combo.currentData() is None:
             self._show_error("Create or select a category containing messages first.")
+            return
+        if self.source_mode_combo.currentData() == "sequence" and self.sequence_combo.currentData() is None:
+            self._show_error("Create a sequence with at least one step first.")
             return
         if self.target is None:
             self._show_error("Capture the target comment input box first.")
@@ -305,7 +366,16 @@ class MainWindow(QMainWindow):
                 lambda text: self.desktop_input.send_text(self.target, text),
                 max_messages=self.limit_spin.value(),
             )
-            self.session.start(int(category_id))
+            if self.source_mode_combo.currentData() == "sequence":
+                sequence_id = self.sequence_combo.currentData()
+                if sequence_id is None:
+                    raise ValueError("Create a sequence with at least one step first.")
+                self.session.start_sequence(self.services.sequences.get_steps(int(sequence_id)))
+            else:
+                category_id = self.category_combo.currentData()
+                if category_id is None:
+                    raise ValueError("Create or select a category containing messages first.")
+                self.session.start(int(category_id))
             self.session_timer.setInterval(self.delay_spin.value() * 1000)
             self._send_next_message()
         except Exception as exc:
@@ -319,10 +389,13 @@ class MainWindow(QMainWindow):
             self.start_button.setEnabled(False)
             self.stop_button.setEnabled(True)
             self.capture_target_button.setEnabled(False)
+            self.source_mode_combo.setEnabled(False)
             self.category_combo.setEnabled(False)
+            self.sequence_combo.setEnabled(False)
             self.delay_spin.setEnabled(False)
             self.limit_spin.setEnabled(False)
             self.library_page.set_locked(True)
+            self.sequence_page.set_locked(True)
 
     def _send_next_message(self) -> None:
         if self.session is None or not self.session.active:
@@ -336,8 +409,13 @@ class MainWindow(QMainWindow):
             return
         self.activity_label.setText(f"{self.session.sent_count} messages sent")
         if sent is None or not self.session.active:
+            sequence_complete = self.session.sequence_complete
+            reached_limit = self.session.sent_count >= self.limit_spin.value()
             self.stop_session()
-            self.session_status.setText("Session limit reached")
+            if sequence_complete:
+                self.session_status.setText("Sequence complete")
+            elif reached_limit:
+                self.session_status.setText("Session limit reached")
             return
 
     def stop_session(self) -> None:
@@ -347,10 +425,13 @@ class MainWindow(QMainWindow):
         self.start_button.setEnabled(True)
         self.stop_button.setEnabled(False)
         self.capture_target_button.setEnabled(True)
+        self.source_mode_combo.setEnabled(True)
         self.category_combo.setEnabled(True)
+        self.sequence_combo.setEnabled(True)
         self.delay_spin.setEnabled(True)
         self.limit_spin.setEnabled(True)
         self.library_page.set_locked(False)
+        self.sequence_page.set_locked(False)
         if self.session_status.text() != "Session limit reached":
             self.session_status.setText("Session stopped")
 
