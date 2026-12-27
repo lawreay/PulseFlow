@@ -129,7 +129,7 @@ class MilestonePage(QWidget):
             self.milestones_changed.emit(scenario_id)
         return True
 
-    def _load_milestones(self) -> None:
+    def _load_milestones(self, *_args: object) -> None:
         scenario_id = self.selected_scenario_id
         self.milestone_list.clear()
         self._milestone_id = None
@@ -160,7 +160,9 @@ class MilestonePage(QWidget):
                 self._load_selected_milestone(item)
                 return
 
-    def _load_selected_milestone(self, item: QListWidgetItem | None) -> None:
+    def _load_selected_milestone(
+        self, item: QListWidgetItem | None, *_args: object
+    ) -> None:
         if item is None:
             self.new_milestone()
             return
@@ -224,8 +226,10 @@ class MilestonePage(QWidget):
         form.setVerticalSpacing(12)
         self.name_edit = QLineEdit()
         self.name_edit.setAccessibleName("Milestone name")
+        self.name_edit.textChanged.connect(self._refresh_controls)
         self.message_edit = QLineEdit()
         self.message_edit.setAccessibleName("Milestone message")
+        self.message_edit.textChanged.connect(self._refresh_controls)
         self.trigger_spin = QSpinBox()
         self.trigger_spin.setRange(1, 100000000)
         self.trigger_spin.setAccessibleName("Milestone trigger event")
