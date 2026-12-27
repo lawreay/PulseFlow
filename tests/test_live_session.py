@@ -77,3 +77,20 @@ def test_live_session_rejects_limits_above_product_cap() -> None:
             lambda _text: None,
             max_messages=31,
         )
+
+
+def test_live_session_stops_when_desktop_sender_fails() -> None:
+    def fail_send(_text: str) -> None:
+        raise RuntimeError("target window changed")
+
+    session = LiveSessionController(
+        FakeMessageSource([{"id": 1, "content": "Message"}]),
+        fail_send,
+    )
+    session.start(3)
+
+    with pytest.raises(RuntimeError, match="target window changed"):
+        session.send_next()
+
+    assert session.active is False
+    assert session.sent_count == 0
