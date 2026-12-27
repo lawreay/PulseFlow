@@ -16,6 +16,9 @@ class FakeUser32:
         self.is_minimized = is_minimized
         self.calls: list[tuple[object, ...]] = []
 
+    def GetSystemMetrics(self, index: int) -> int:
+        return {0: 1200, 1: 800}[index]
+
     def IsWindow(self, handle: int) -> bool:
         return handle == 42
 
@@ -152,6 +155,18 @@ def test_capture_stores_window_bounds_and_normalizes_empty_title(monkeypatch) ->
         "(untitled window)",
         (1, 2, 900, 700),
     )
+
+
+def test_send_rejects_secondary_monitor_target_before_click(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    install_input_stubs(monkeypatch, user32, calls)
+    secondary_target = CapturedTarget(1500, 400, 42, "Target browser", (0, 0, 1200, 800))
+
+    with pytest.raises(RuntimeError, match="secondary monitor"):
+        WindowsDesktopInput().send_text(secondary_target, "Hello")
+
+    assert not any(call[0] in {"click", "copy", "hotkey", "press"} for call in calls)
 
 
 def test_send_rejects_window_that_moved_before_activation(monkeypatch) -> None:
