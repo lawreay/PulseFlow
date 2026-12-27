@@ -252,3 +252,29 @@ def test_minimized_target_is_restored_before_activation(monkeypatch) -> None:
     assert user32.calls[0] == ("show", 42, 9)
     assert ("bring-to-top", 42) in user32.calls
     assert ("activate", 42) in user32.calls
+
+
+def test_window_bounds_uses_client_area_in_screen_coordinates(monkeypatch) -> None:
+    class ClientAreaUser32:
+        def GetClientRect(self, _handle: int, rect_pointer) -> bool:
+            rect = desktop_input.ctypes.cast(
+                rect_pointer, desktop_input.ctypes.POINTER(desktop_input._Rect)
+            ).contents
+            rect.left, rect.top, rect.right, rect.bottom = 0, 0, 900, 600
+            return True
+
+        def ClientToScreen(self, _handle: int, point_pointer) -> bool:
+            point = desktop_input.ctypes.cast(
+                point_pointer, desktop_input.ctypes.POINTER(desktop_input._Point)
+            ).contents
+            point.x += 120
+            point.y += 80
+            return True
+
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_user32",
+        staticmethod(lambda: ClientAreaUser32()),
+    )
+
+    assert WindowsDesktopInput._window_bounds(42) == (120, 80, 1020, 680)
