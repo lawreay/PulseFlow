@@ -144,7 +144,7 @@ def test_send_aborts_without_clicking_if_target_cannot_be_activated(monkeypatch)
     user32 = FakeUser32(activation_succeeds=False)
     install_input_stubs(monkeypatch, user32, calls)
 
-    with pytest.raises(RuntimeError, match="Could not activate"):
+    with pytest.raises(RuntimeError, match="Could not bring the target above PulseFlow"):
         WindowsDesktopInput().send_text(target(), "Hello")
 
     assert not any(call[0] in {"click", "copy", "hotkey", "press"} for call in calls)
