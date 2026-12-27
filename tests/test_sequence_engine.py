@@ -87,7 +87,13 @@ def test_sequence_reset_restarts_all_steps() -> None:
     ("steps", "message"),
     [
         ([], "at least one step"),
-        ([SequenceStep(category_id=1, repeat_count=30), SequenceStep(category_id=2)], "more than 30"),
+        (
+            [
+                SequenceStep(category_id=1, repeat_count=30),
+                SequenceStep(category_id=2),
+            ],
+            "more than 30",
+        ),
     ],
 )
 def test_sequence_rejects_empty_or_oversized_plans(steps, message) -> None:
@@ -96,16 +102,26 @@ def test_sequence_rejects_empty_or_oversized_plans(steps, message) -> None:
 
 
 @pytest.mark.parametrize(
-    ("step", "message"),
+    ("category_id", "repeat_count", "after_sent_count", "message"),
     [
-        (SequenceStep(category_id=0), "positive integer"),
-        (SequenceStep(category_id=1, repeat_count=0), "between 1 and 30"),
-        (SequenceStep(category_id=1, after_sent_count=0), "positive integer"),
+        (0, 1, None, "positive integer"),
+        (1, 0, None, "between 1 and 30"),
+        (1, 1, 0, "positive integer"),
     ],
 )
-def test_sequence_step_rejects_invalid_configuration(step, message) -> None:
+def test_sequence_step_rejects_invalid_configuration(
+    category_id, repeat_count, after_sent_count, message
+) -> None:
     with pytest.raises(ValueError, match=message):
-        SequenceEngine([step])
+        SequenceEngine(
+            [
+                SequenceStep(
+                    category_id=category_id,
+                    repeat_count=repeat_count,
+                    after_sent_count=after_sent_count,
+                )
+            ]
+        )
 
 
 def test_sequence_rejects_negative_sent_count() -> None:
