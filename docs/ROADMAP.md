@@ -21,12 +21,25 @@
 - [ ] Windows manual testing against a private test destination
 - [ ] Windows packaging and clean-install verification
 
+## Phase 3 — Controlled sequence and scheduling
+- [x] Pure sequence engine for ordered category steps
+- [x] Bounded consecutive repeats per step
+- [x] Conditional step placement after a configured successful-send count
+- [x] Advance sequence only after successful send confirmation
+- [ ] Persist and edit sequences in the application
+- [ ] Integrate sequence execution into Live Session
+- [ ] Variable and randomized intervals with the 10-second minimum preserved
+- [ ] Sequential management of multiple independently captured targets
+- [ ] Reliable visual input-control selection and target revalidation
+- [ ] Windows manual tests using private, authorised destinations
+
 ## Deferred
 - Incoming message/comment detection
 - AI reply generation and sentiment analysis
 - Platform API integrations
 - Multi-account operation
 - Cloud sync and account management
+- Concurrent target sending
 
 ## Compatibility
 Legacy scenario, milestone, and simulator database tables are retained without active application code. They are not displayed or used by the focused workflow. Keeping them avoids destructive database migrations during the refactor.
