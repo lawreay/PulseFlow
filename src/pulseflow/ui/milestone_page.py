@@ -221,12 +221,8 @@ class MilestonePage(QWidget):
         # QSpinBox is backed by a signed 32-bit integer on Windows. Keep the
         # original 64-bit values in _loaded_numeric_values and clamp only the
         # displayed values; save_milestone preserves untouched originals.
-        self.trigger_spin.setValue(
-            min(max(original_trigger, 1), self._MAX_UI_INTEGER)
-        )
-        self.repeat_spin.setValue(
-            min(max(original_repeat or 0, 0), self._MAX_UI_INTEGER)
-        )
+        self.trigger_spin.setValue(min(max(original_trigger, 1), self._MAX_UI_INTEGER))
+        self.repeat_spin.setValue(min(max(original_repeat or 0, 0), self._MAX_UI_INTEGER))
         self.enabled_check.setChecked(bool(milestone["enabled"]))
         self.priority_spin.setValue(
             min(max(original_priority, self._MIN_UI_INTEGER), self._MAX_UI_INTEGER)
