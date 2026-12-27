@@ -49,6 +49,7 @@ class WindowsDesktopInput:
             "GetWindowTextW": ([wintypes.HWND, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
             "GetWindowRect": ([wintypes.HWND, ctypes.POINTER(_Rect)], wintypes.BOOL),
             "IsWindow": ([wintypes.HWND], wintypes.BOOL),
+            "IsIconic": ([wintypes.HWND], wintypes.BOOL),
             "ShowWindow": ([wintypes.HWND, ctypes.c_int], wintypes.BOOL),
             "SetForegroundWindow": ([wintypes.HWND], wintypes.BOOL),
         }
@@ -145,7 +146,8 @@ class WindowsDesktopInput:
         # PulseFlow may cover the captured point after it is restored from target capture.
         # Foreground the captured app before clicking. Never paste unless Windows confirms
         # that the intended window is active.
-        user32.ShowWindow(target.window_handle, 9)  # SW_RESTORE
+        if user32.IsIconic(target.window_handle):
+            user32.ShowWindow(target.window_handle, 9)  # SW_RESTORE only when minimised
         user32.SetForegroundWindow(target.window_handle)
         pyautogui.sleep(0.15)
 
