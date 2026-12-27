@@ -170,7 +170,6 @@ def test_send_rejects_window_that_moved_before_activation(monkeypatch) -> None:
     assert not any(call[0] == "click" for call in calls)
 
 
-
 def test_minimized_target_is_restored_before_activation(monkeypatch) -> None:
     calls: list[tuple[object, ...]] = []
     user32 = FakeUser32(is_minimized=True)
