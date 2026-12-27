@@ -31,7 +31,7 @@
 - [x] Build sequence editor UI
 - [x] Integrate sequence execution into Live Session
 - [x] Integrate fixed/random interval scheduling into Live Session
-- [ ] Sequential management of multiple independently captured targets
+- [x] Sequential management of multiple independently captured targets
 - [ ] Reliable visual input-control selection and target revalidation
 - [ ] Windows manual tests using private, authorised destinations
 

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import pytest
+
+from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
 from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule
 from pulseflow.ui.main_window import MainWindow
@@ -14,7 +17,7 @@ def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, q
     assert window.tabs.tabText(1) == "Message Library"
     assert window.tabs.tabText(2) == "Sequences"
     assert window.category_combo.count() == 5
-    assert window.target is None
+    assert window.targets == []
     assert window.stop_button.isEnabled() is False
     assert window.delay_spin.minimum() == 10
     assert window.limit_spin.maximum() == 30
@@ -52,7 +55,7 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
 
     assert window.tabs.accessibleName() == "PulseFlow sections"
     assert window.category_combo.accessibleName() == "Message category"
-    assert window.capture_target_button.accessibleName() == "Capture target comment input box"
+    assert window.capture_target_button.accessibleName() == "Add target comment input box"
     assert window.start_button.accessibleName() == "Start message session"
     assert window.stop_button.accessibleName() == "Stop live message session"
     assert window.delay_spin.accessibleName() == "Fixed delay between messages in seconds"
@@ -118,4 +121,56 @@ def test_live_session_supports_fixed_and_random_interval_policies(tmp_path, qapp
     assert window.minimum_delay_spin.value() == 15
     assert window.maximum_delay_spin.value() == 15
 
+    window.close()
+
+
+def test_live_session_rotates_targets_in_capture_order(tmp_path, qapp) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    first = CapturedTarget(10, 20, 100, "First window", (0, 0, 500, 500))
+    second = CapturedTarget(30, 40, 200, "Second window", (0, 0, 600, 600))
+    sent: list[tuple[CapturedTarget, str]] = []
+    window.targets = [first, second]
+    window.desktop_input.send_text = lambda target, text: sent.append((target, text))
+
+    window._send_to_next_target("one")
+    window._send_to_next_target("two")
+    window._send_to_next_target("three")
+
+    assert sent == [(first, "one"), (second, "two"), (first, "three")]
+    window.close()
+
+
+def test_target_rotation_does_not_advance_when_desktop_send_fails(tmp_path, qapp) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    first = CapturedTarget(10, 20, 100, "First window", (0, 0, 500, 500))
+    second = CapturedTarget(30, 40, 200, "Second window", (0, 0, 600, 600))
+    attempted: list[CapturedTarget] = []
+    window.targets = [first, second]
+
+    def fail_send(target, _text):
+        attempted.append(target)
+        raise RuntimeError("target changed")
+
+    window.desktop_input.send_text = fail_send
+
+    with pytest.raises(RuntimeError, match="target changed"):
+        window._send_to_next_target("one")
+
+    assert attempted == [first]
+    assert window._target_rotation_index == 0
+    window.close()
+
+
+def test_selected_target_can_be_removed_without_clearing_other_targets(tmp_path, qapp) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    first = CapturedTarget(10, 20, 100, "First window", (0, 0, 500, 500))
+    second = CapturedTarget(30, 40, 200, "Second window", (0, 0, 600, 600))
+    window.targets = [first, second]
+    window._refresh_target_list(0)
+
+    window._remove_selected_target()
+
+    assert window.targets == [second]
+    assert window.target_list.count() == 1
+    assert window.remove_target_button.isEnabled() is True
     window.close()
