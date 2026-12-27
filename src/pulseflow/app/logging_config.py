@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import logging
+import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from types import TracebackType
 
 _LOGGER_NAME = "pulseflow"
 _MAX_LOG_BYTES = 1_048_576
@@ -48,3 +50,25 @@ def configure_logging(data_directory: Path | str) -> Path:
     handler._pulseflow_managed = True  # type: ignore[attr-defined]
     logger.addHandler(handler)
     return log_path
+
+
+def install_exception_logging() -> None:
+    """Write uncaught Python exceptions to the PulseFlow log and preserve stderr output."""
+    previous_hook = sys.excepthook
+    logger = logging.getLogger(_LOGGER_NAME)
+
+    def handle_exception(
+        exception_type: type[BaseException],
+        exception: BaseException,
+        traceback: TracebackType | None,
+    ) -> None:
+        if issubclass(exception_type, KeyboardInterrupt):
+            previous_hook(exception_type, exception, traceback)
+            return
+        logger.critical(
+            "Uncaught application exception",
+            exc_info=(exception_type, exception, traceback),
+        )
+        previous_hook(exception_type, exception, traceback)
+
+    sys.excepthook = handle_exception
