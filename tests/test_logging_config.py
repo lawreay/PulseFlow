@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import logging
+import sys
 
-from pulseflow.app.logging_config import configure_logging
+from pulseflow.app.logging_config import configure_logging, install_exception_logging
 
 
 def test_configure_logging_writes_utf8_messages(tmp_path) -> None:
@@ -33,3 +34,22 @@ def test_configure_logging_does_not_duplicate_managed_handlers(tmp_path) -> None
     ]
 
     assert len(managed_handlers) == 1
+
+
+def test_uncaught_exceptions_are_logged_and_still_reach_previous_hook(
+    tmp_path, monkeypatch
+) -> None:
+    log_path = configure_logging(tmp_path)
+    previous_calls = []
+    monkeypatch.setattr(sys, "excepthook", lambda *args: previous_calls.append(args))
+    install_exception_logging()
+
+    error = ValueError("diagnostic failure")
+    sys.excepthook(ValueError, error, None)
+
+    for handler in logging.getLogger("pulseflow").handlers:
+        handler.flush()
+
+    assert "Uncaught application exception" in log_path.read_text(encoding="utf-8")
+    assert len(previous_calls) == 1
+    assert previous_calls[0][1] is error
