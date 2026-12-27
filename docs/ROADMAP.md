@@ -15,6 +15,7 @@
 - [x] Duplicate detection and import report
 - [x] Export category messages
 - [x] Transaction rollback and Unicode tests
+- [ ] First-run starter categories and example messages
 
 ## Phase 2 — Scenario and milestone engine
 - [x] Scenario CRUD
