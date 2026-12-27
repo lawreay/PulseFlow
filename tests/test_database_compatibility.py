@@ -6,7 +6,7 @@ from pulseflow.persistence.database import Database
 
 
 def _table_names(database: Database) -> set[str]:
-    with database.connect() as connection:
+    with database.transaction() as connection:
         rows = connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'"
         ).fetchall()
