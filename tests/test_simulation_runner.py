@@ -350,4 +350,3 @@ def test_runner_requeues_same_tick_milestone_after_configuration_edit(setup):
     ]
     assert [event.event_index for event in emitted] == [1, 2]
     assert scenarios.list_milestones(scenario_id)[0]["fired"] == 1
-
