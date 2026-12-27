@@ -52,7 +52,7 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     assert window.tabs.accessibleName() == "PulseFlow sections"
     assert window.category_combo.accessibleName() == "Message category"
     assert window.capture_target_button.accessibleName() == "Capture target comment input box"
-    assert window.start_button.accessibleName() == "Start random message session"
+    assert window.start_button.accessibleName() == "Start message session"
     assert window.stop_button.accessibleName() == "Stop live message session"
     assert window.delay_spin.accessibleName() == "Delay between messages in seconds"
     assert window.limit_spin.accessibleName() == "Maximum messages per session"
