@@ -45,9 +45,7 @@ def configure_logging(data_directory: Path | str) -> Path:
         # Diagnostics must never prevent the desktop application from starting.
         handler = logging.StreamHandler(sys.stderr)
         handler.setLevel(logging.INFO)
-        handler.setFormatter(
-            logging.Formatter("%(levelname)s %(name)s: %(message)s")
-        )
+        handler.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
         handler._pulseflow_managed = True  # type: ignore[attr-defined]
         logger.addHandler(handler)
         logger.warning("File logging unavailable; using stderr: %s", error)
