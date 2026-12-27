@@ -351,6 +351,7 @@ class MilestonePage(QWidget):
         editor_layout.addStretch(1)
         footer = QHBoxLayout()
         self.status_label = QLabel("New milestone")
+        self.status_label.setAccessibleName("Milestone editor status")
         self.status_label.setObjectName("muted")
         self.save_button = QPushButton("Save milestone")
         self.save_button.setObjectName("primary-button")
