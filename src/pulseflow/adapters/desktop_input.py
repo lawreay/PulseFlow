@@ -18,6 +18,7 @@ class CapturedTarget:
     y: int
     window_handle: int
     window_title: str
+    window_bounds: tuple[int, int, int, int]
 
 
 class WindowsDesktopInput:
@@ -35,6 +36,21 @@ class WindowsDesktopInput:
         buffer = ctypes.create_unicode_buffer(length + 1)
         user32.GetWindowTextW(handle, buffer, length + 1)
         return buffer.value
+
+    @staticmethod
+    def _window_bounds(handle: int) -> tuple[int, int, int, int]:
+        class Rect(ctypes.Structure):
+            _fields_ = [
+                ("left", ctypes.c_long),
+                ("top", ctypes.c_long),
+                ("right", ctypes.c_long),
+                ("bottom", ctypes.c_long),
+            ]
+
+        rect = Rect()
+        if not ctypes.windll.user32.GetWindowRect(handle, ctypes.byref(rect)):
+            raise RuntimeError("Could not read the target window bounds")
+        return rect.left, rect.top, rect.right, rect.bottom
 
     def begin_capture(self) -> None:
         """Listen for the next left click outside PulseFlow."""
@@ -88,6 +104,8 @@ class WindowsDesktopInput:
         user32 = ctypes.windll.user32
         if not user32.IsWindow(target.window_handle):
             raise RuntimeError("The captured target window is no longer available")
+        if self._window_bounds(target.window_handle) != target.window_bounds:
+            raise RuntimeError("The target window moved or resized. Capture the input box again.")
 
         import pyautogui
         import pyperclip
@@ -95,7 +113,11 @@ class WindowsDesktopInput:
         pyautogui.click(target.x, target.y)
         active_handle = int(user32.GetForegroundWindow())
         active_title = self._window_title(active_handle)
-        if active_handle != target.window_handle or active_title != target.window_title:
+        if (
+            active_handle != target.window_handle
+            or active_title != target.window_title
+            or self._window_bounds(active_handle) != target.window_bounds
+        ):
             raise RuntimeError(
                 "The captured application is no longer the active target. "
                 "Capture the input box again."
