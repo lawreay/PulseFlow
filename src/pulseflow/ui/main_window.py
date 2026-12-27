@@ -65,7 +65,7 @@ class MainWindow(QMainWindow):
         header = QHBoxLayout()
         brand = QLabel("PulseFlow")
         brand.setObjectName("brand")
-        subtitle = QLabel("CATEGORY-BASED MESSAGE SENDER")
+        subtitle = QLabel("CONTROLLED MESSAGE SENDER")
         subtitle.setObjectName("muted")
         title_group = QVBoxLayout()
         title_group.addWidget(brand)
@@ -288,7 +288,9 @@ class MainWindow(QMainWindow):
             index = self.sequence_combo.findData(selected_id)
             if index >= 0:
                 self.sequence_combo.setCurrentIndex(index)
-        self.sequence_hint_label.setVisible(self.sequence_combo.count() == 0)
+        self.sequence_hint_label.setVisible(
+            self.source_mode_combo.currentData() == "sequence" and self.sequence_combo.count() == 0
+        )
 
     def _on_source_mode_changed(self, *_args: object) -> None:
         use_sequence = self.source_mode_combo.currentData() == "sequence"
