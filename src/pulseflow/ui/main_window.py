@@ -319,6 +319,7 @@ class MainWindow(QMainWindow):
         self.emergency_stop_button.clicked.connect(self.trigger_emergency_stop)
         header.addWidget(self.emergency_stop_button)
         self.reset_emergency_button = QPushButton("Reset stop")
+        self.reset_emergency_button.setAccessibleName("Reset emergency stop")
         self.reset_emergency_button.setObjectName("quiet-button")
         self.reset_emergency_button.clicked.connect(self.reset_emergency_stop)
         header.addWidget(self.reset_emergency_button)
@@ -326,6 +327,7 @@ class MainWindow(QMainWindow):
 
         self.workspace_tabs = QTabWidget()
         self.workspace_tabs.setAccessibleName("PulseFlow workspace sections")
+        self.workspace_tabs.tabBar().setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         simulation_page = QWidget()
         workspace_layout = QVBoxLayout(simulation_page)
         workspace_layout.setContentsMargins(0, 4, 0, 0)
