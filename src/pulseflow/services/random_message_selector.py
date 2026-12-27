@@ -24,9 +24,7 @@ class RandomMessageSelector:
 
         candidates = list(messages)
         if len(candidates) > 1 and self._previous_id is not None:
-            alternatives = [
-                item for item in candidates if int(item["id"]) != self._previous_id
-            ]
+            alternatives = [item for item in candidates if int(item["id"]) != self._previous_id]
             if alternatives:
                 candidates = alternatives
 
