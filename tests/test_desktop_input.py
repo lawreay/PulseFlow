@@ -215,9 +215,7 @@ def test_send_rejects_secondary_monitor_target_before_click(monkeypatch) -> None
     calls: list[tuple[object, ...]] = []
     user32 = FakeUser32()
     install_input_stubs(monkeypatch, user32, calls)
-    secondary_target = CapturedTarget(
-        1500, 400, 42, "Target browser", (1200, 0, 2000, 800)
-    )
+    secondary_target = CapturedTarget(1500, 400, 42, "Target browser", (1200, 0, 2000, 800))
     monkeypatch.setattr(
         WindowsDesktopInput,
         "_window_bounds",
