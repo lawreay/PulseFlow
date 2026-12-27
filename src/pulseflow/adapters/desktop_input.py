@@ -5,9 +5,8 @@ from __future__ import annotations
 import ctypes
 import os
 import queue
-import time
 from dataclasses import dataclass
-from threading import Lock
+from threading import Lock, Timer
 from typing import Any
 
 
@@ -49,14 +48,18 @@ class WindowsDesktopInput:
         def on_click(x: int, y: int, button: object, pressed: bool) -> bool | None:
             if not pressed or button is not mouse.Button.left:
                 return None
-            time.sleep(0.15)
-            handle = int(ctypes.windll.user32.GetForegroundWindow())
-            title = self._window_title(handle) or "(untitled window)"
-            if handle:
-                try:
-                    self._captured.put_nowait(CapturedTarget(int(x), int(y), handle, title))
-                except queue.Full:
-                    pass
+            def capture_after_focus_changes() -> None:
+                handle = int(ctypes.windll.user32.GetForegroundWindow())
+                title = self._window_title(handle) or "(untitled window)"
+                if handle:
+                    try:
+                        self._captured.put_nowait(
+                            CapturedTarget(int(x), int(y), handle, title)
+                        )
+                    except queue.Full:
+                        pass
+
+            Timer(0.15, capture_after_focus_changes).start()
             return False
 
         self._listener = mouse.Listener(on_click=on_click)
