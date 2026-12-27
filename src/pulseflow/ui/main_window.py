@@ -30,6 +30,7 @@ from pulseflow.domain.simulation import ManagedTarget, SafetyReason, SafetyState
 from pulseflow.services.scenario_engine import ScenarioEngine
 from pulseflow.services.simulation_runner import SimulationRunner
 from pulseflow.ui.library_page import LibraryPage
+from pulseflow.ui.milestone_page import MilestonePage
 from pulseflow.ui.scenario_page import ScenarioPage
 from pulseflow.ui.simulation_worker import SimulationWorker
 
@@ -474,9 +475,11 @@ class MainWindow(QMainWindow):
         self.library_page.library_changed.connect(self._on_library_changed)
         self.scenario_page = ScenarioPage(self.services)
         self.scenario_page.scenarios_changed.connect(self._on_scenarios_changed)
+        self.milestone_page = MilestonePage(self.services)
         self.workspace_tabs.addTab(simulation_page, "Simulation")
         self.workspace_tabs.addTab(self.library_page, "Message library")
         self.workspace_tabs.addTab(self.scenario_page, "Scenarios")
+        self.workspace_tabs.addTab(self.milestone_page, "Milestones")
         main_area_layout.addWidget(self.workspace_tabs, 1)
 
         root_layout.addWidget(sidebar)
@@ -504,6 +507,7 @@ class MainWindow(QMainWindow):
     def _on_scenarios_changed(self, scenario_id: object = None) -> None:
         preferred_id = scenario_id if isinstance(scenario_id, int) else None
         self._refresh_scenarios(preferred_id=preferred_id)
+        self.milestone_page.refresh(preferred_scenario_id=preferred_id)
         self._refresh_controls()
 
     def _refresh_scenarios(self, preferred_id: int | None = None) -> None:
@@ -612,6 +616,7 @@ class MainWindow(QMainWindow):
         locked = bool(self._workers)
         self.library_page.set_locked(locked)
         self.scenario_page.set_locked(locked)
+        self.milestone_page.set_locked(locked)
         can_start = ready and not active and scenario_has_messages and not emergency_latched
         self.start_button.setEnabled(can_start)
         self.pause_button.setEnabled(active and state == SafetyState.RUNNING.value)
