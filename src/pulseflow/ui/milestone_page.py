@@ -163,9 +163,7 @@ class MilestonePage(QWidget):
                 self._load_selected_milestone(item)
                 return
 
-    def _load_selected_milestone(
-        self, item: QListWidgetItem | None, *_args: object
-    ) -> None:
+    def _load_selected_milestone(self, item: QListWidgetItem | None, *_args: object) -> None:
         if item is None:
             self._clear_form()
             self._refresh_controls()
