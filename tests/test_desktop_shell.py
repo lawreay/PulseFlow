@@ -93,42 +93,56 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     window.max_events_spin.setValue(100_000)
     target_id = window.add_target("Live target")
 
-    window.start_button.click()
-    assert wait_until(
-        lambda: (
-            services.event_history.count_for_target(target_id) > 0
-            and window.pause_button.isEnabled()
+    try:
+        window.start_button.click()
+        assert wait_until(
+            lambda: (
+                services.event_history.count_for_target(target_id) > 0
+                and window.pause_button.isEnabled()
+            )
+        ), (
+            f"worker did not emit: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
         )
-    ), f"worker did not emit: {window._safety_states.get(target_id)}"
-    assert window.library_page.add_message_button.isEnabled() is False
-    assert window.scenario_page.save_scenario_button.isEnabled() is False
+        assert window.library_page.add_message_button.isEnabled() is False
+        assert window.scenario_page.save_scenario_button.isEnabled() is False
 
-    window.pause_button.click()
-    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused"), (
-        f"pause did not complete: state={window._safety_states.get(target_id)}, "
-        f"events={services.event_history.count_for_target(target_id)}"
-    )
-    assert window.resume_button.isEnabled(), (
-        f"resume unavailable: state={window._safety_states.get(target_id)}, "
-        f"events={services.event_history.count_for_target(target_id)}"
-    )
-
-    window.resume_button.click()
-    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "running"), (
-        f"resume did not complete: state={window._safety_states.get(target_id)}, "
-        f"events={services.event_history.count_for_target(target_id)}"
-    )
-
-    window.stop_button.click()
-    assert wait_until(
-        lambda: (
-            services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
-            and target_id not in window._workers
+        window.pause_button.click()
+        assert wait_until(
+            lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused"
+        ), (
+            f"pause did not complete: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
         )
-    )
-    assert window.library_page.add_message_button.isEnabled() is True
-    assert window.scenario_page.save_scenario_button.isEnabled() is True
-    window.close()
+        assert window.resume_button.isEnabled(), (
+            f"resume unavailable: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
+        )
+
+        window.resume_button.click()
+        assert wait_until(
+            lambda: window._safety_states.get(target_id, ("", ""))[0] == "running"
+        ), (
+            f"resume did not complete: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
+        )
+
+        window.stop_button.click()
+        assert wait_until(
+            lambda: (
+                services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
+                and target_id not in window._workers
+            )
+        ), (
+            f"stop did not complete: state={window._safety_states.get(target_id)}, "
+            f"workers={tuple(window._workers)}"
+        )
+        assert window.library_page.add_message_button.isEnabled() is True
+        assert window.scenario_page.save_scenario_button.isEnabled() is True
+    finally:
+        # A failing assertion must not leave a child QThread running and mask
+        # the original test failure with Qt's process-level thread warning.
+        window.close()
 
 
 def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
