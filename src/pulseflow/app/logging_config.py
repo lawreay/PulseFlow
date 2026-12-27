@@ -39,7 +39,7 @@ def configure_logging(data_directory: Path | str) -> Path:
             maxBytes=_MAX_LOG_BYTES,
             backupCount=_BACKUP_COUNT,
             encoding="utf-8",
-            delay=True,
+            delay=False,
         )
     except OSError as error:
         # Diagnostics must never prevent the desktop application from starting.
