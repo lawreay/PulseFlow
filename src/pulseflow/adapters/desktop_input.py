@@ -53,9 +53,7 @@ class WindowsDesktopInput:
             title = self._window_title(handle) or "(untitled window)"
             if handle:
                 try:
-                    self._captured.put_nowait(
-                        CapturedTarget(int(x), int(y), handle, title)
-                    )
+                    self._captured.put_nowait(CapturedTarget(int(x), int(y), handle, title))
                 except queue.Full:
                     pass
             return False
