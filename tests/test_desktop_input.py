@@ -111,7 +111,6 @@ def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
     ]
 
 
-
 def test_send_attaches_input_queues_when_switching_from_another_target(monkeypatch) -> None:
     calls: list[tuple[object, ...]] = []
     user32 = FakeUser32()
@@ -130,6 +129,7 @@ def test_send_attaches_input_queues_when_switching_from_another_target(monkeypat
     assert ("attach", 1, 9, True) in user32.calls
     assert ("attach", 1, 9, False) in user32.calls
     assert ("attach", 1, 8, False) in user32.calls
+
 
 def test_send_aborts_without_clicking_if_target_cannot_be_activated(monkeypatch) -> None:
     calls: list[tuple[object, ...]] = []
