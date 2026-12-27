@@ -14,10 +14,11 @@ PulseFlow is a local-first Windows desktop application with two user-facing area
 - Persistence: SQLite stores categories and messages under the per-user application data directory.
 
 ## Safety and failure handling
-- Target capture is explicit; no global input listener runs outside capture mode.
+- Target capture is explicit, times out after 20 seconds, and no global input listener runs outside capture mode.
 - The listener stops after one click or when capture is cancelled.
 - Sending requires the captured window to still exist.
-- The target is clicked and focus is checked before clipboard paste and Enter.
+- The captured window handle, title, and bounds are checked before sending. The target is clicked and focus is checked before clipboard paste and Enter.
+- Point-based capture cannot detect page-level scrolling or dynamic layout changes; users must recapture after those changes.
 - A target mismatch or automation exception stops the timer and session.
 - Sessions are capped at 30 messages and cannot run faster than one message every 10 seconds.
 - The user can stop a session at any time.
