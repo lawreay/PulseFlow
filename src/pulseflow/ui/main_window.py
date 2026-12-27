@@ -197,9 +197,13 @@ class MainWindow(QMainWindow):
             """
         )
 
-    def refresh_categories(self) -> None:
+    def refresh_categories(self, selected_category_id: int | None = None) -> None:
         """Refresh the session category list while preserving its selection."""
-        selected_id = self.category_combo.currentData()
+        selected_id = (
+            selected_category_id
+            if selected_category_id is not None
+            else self.category_combo.currentData()
+        )
         self.category_combo.clear()
         for category in self.services.library.list_categories():
             category_id = int(category["id"])
@@ -209,8 +213,9 @@ class MainWindow(QMainWindow):
             if index >= 0:
                 self.category_combo.setCurrentIndex(index)
 
-    def _on_library_changed(self, _categories_changed: bool) -> None:
-        self.refresh_categories()
+    def _on_library_changed(self, categories_changed: bool) -> None:
+        selected_id = self.library_page.selected_category_id if categories_changed else None
+        self.refresh_categories(selected_id)
 
     def _begin_target_capture(self) -> None:
         if self.session_timer.isActive():
