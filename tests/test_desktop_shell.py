@@ -326,7 +326,12 @@ def test_desktop_controls_have_accessible_names_labels_and_focus_indicators(
         if label.text() == "Category to add"
     )
     assert category_label.buddy() is scenario_page.category_combo
-    assert scenario_page.category_title.buddy() is scenario_page.category_list
+    ordered_categories_title = next(
+        label
+        for label in scenario_page.findChildren(QLabel)
+        if label.text() == "Ordered message categories"
+    )
+    assert ordered_categories_title.buddy() is scenario_page.category_list
 
     milestone_page = window.milestone_page
     milestone_scenario_label = next(
