@@ -26,7 +26,7 @@ from pulseflow.ui.sequence_page import SequencePage
 
 
 class MainWindow(QMainWindow):
-    """A two-screen app: manage message categories and run a controlled session."""
+    """A three-workspace app for live sessions, message libraries, and sequences."""
 
     MINIMUM_INTERVAL_SECONDS = 10
     MAXIMUM_SESSION_MESSAGES = 30
