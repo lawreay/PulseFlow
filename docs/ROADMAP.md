@@ -28,7 +28,7 @@
 - [x] Advance sequence only after successful send confirmation
 - [x] Pure fixed and randomized interval scheduler with a 10-second minimum
 - [x] Persist named sequences and ordered steps in SQLite
-- [ ] Build the sequence editor UI
+- [x] Build sequence editor UI
 - [ ] Integrate sequence execution into Live Session
 - [ ] Integrate fixed/random interval scheduling into Live Session
 - [ ] Sequential management of multiple independently captured targets
