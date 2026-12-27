@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QMessageBox
 
 from pulseflow.app.container import build_application_services
 from pulseflow.domain.simulation import SimulatorStatus
+from pulseflow.services.scenario_engine import ScenarioEngine
 from pulseflow.ui.main_window import MainWindow
 
 
@@ -29,9 +30,10 @@ def test_desktop_shell_loads_scenarios_and_manages_targets(tmp_path, qapp) -> No
     assert window.scenario_combo.count() == 1
     assert window.selected_scenario_id == scenario_id
     assert window.target_list.count() == 0
-    assert window.workspace_tabs.count() == 3
+    assert window.workspace_tabs.count() == 4
     assert window.workspace_tabs.tabText(1) == "Message library"
     assert window.workspace_tabs.tabText(2) == "Scenarios"
+    assert window.workspace_tabs.tabText(3) == "Milestones"
 
     target_id = window.add_target("QA target")
 
@@ -87,35 +89,56 @@ def test_dashboard_runs_pauses_resumes_and_persists_events(tmp_path, qapp) -> No
     services.scenarios.create_scenario("Live scenario", category_id)
     window = MainWindow(services)
     window.WORKER_INTERVAL_MS = 20
+    # Keep this lifecycle test independent of the event-limit pause behavior.
+    window.max_events_spin.setValue(100_000)
     target_id = window.add_target("Live target")
 
-    window.start_button.click()
-    assert wait_until(
-        lambda: (
-            services.event_history.count_for_target(target_id) > 0
-            and window.pause_button.isEnabled()
+    try:
+        window.start_button.click()
+        assert wait_until(
+            lambda: (
+                services.event_history.count_for_target(target_id) > 0
+                and window.pause_button.isEnabled()
+            )
+        ), (
+            f"worker did not emit: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
         )
-    ), f"worker did not emit: {window._safety_states.get(target_id)}"
-    assert window.library_page.add_message_button.isEnabled() is False
-    assert window.scenario_page.save_scenario_button.isEnabled() is False
+        assert window.library_page.add_message_button.isEnabled() is False
+        assert window.scenario_page.save_scenario_button.isEnabled() is False
 
-    window.pause_button.click()
-    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused")
-    assert window.resume_button.isEnabled()
-
-    window.resume_button.click()
-    assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "running")
-
-    window.stop_button.click()
-    assert wait_until(
-        lambda: (
-            services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
-            and target_id not in window._workers
+        window.pause_button.click()
+        assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "paused"), (
+            f"pause did not complete: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
         )
-    )
-    assert window.library_page.add_message_button.isEnabled() is True
-    assert window.scenario_page.save_scenario_button.isEnabled() is True
-    window.close()
+        assert window.resume_button.isEnabled(), (
+            f"resume unavailable: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
+        )
+
+        window.resume_button.click()
+        assert wait_until(lambda: window._safety_states.get(target_id, ("", ""))[0] == "running"), (
+            f"resume did not complete: state={window._safety_states.get(target_id)}, "
+            f"events={services.event_history.count_for_target(target_id)}"
+        )
+
+        window.stop_button.click()
+        assert wait_until(
+            lambda: (
+                services.targets.get_target(target_id).current_state() is SimulatorStatus.STOPPED
+                and target_id not in window._workers
+            )
+        ), (
+            f"stop did not complete: state={window._safety_states.get(target_id)}, "
+            f"workers={tuple(window._workers)}"
+        )
+        assert window.library_page.add_message_button.isEnabled() is True
+        assert window.scenario_page.save_scenario_button.isEnabled() is True
+    finally:
+        # A failing assertion must not leave a child QThread running and mask
+        # the original test failure with Qt's process-level thread warning.
+        window.close()
 
 
 def test_dashboard_emergency_stop_latches_and_resets_after_worker_cleanup(
@@ -191,4 +214,67 @@ def test_dashboard_disables_start_when_scenario_has_no_messages(tmp_path, qapp) 
     assert window.start_button.isEnabled() is False
     assert window.scenario_empty.isHidden() is False
     assert "no messages" in window.scenario_empty.text().lower()
+    window.close()
+
+
+def test_library_deletion_refreshes_milestone_scenario_selection(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Scenario messages")
+    services.library.add_message(category_id, "Scenario message")
+    scenario_id = services.scenarios.create_scenario("Linked scenario", category_id)
+    services.scenarios.add_milestone(scenario_id, "Welcome", 1, None, "Welcome message", True, 0)
+    window = MainWindow(services)
+    window.milestone_page.scenario_combo.setCurrentIndex(0)
+    assert window.milestone_page.milestone_list.count() == 1
+
+    services.library.delete_category(category_id)
+    window._on_library_changed(categories_changed=True)
+
+    assert window.milestone_page.scenario_combo.count() == 0
+    assert window.milestone_page.milestone_list.count() == 0
+    window.close()
+
+
+def test_message_library_edit_preserves_milestone_draft(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Draft preservation")
+    services.library.add_message(category_id, "Initial message")
+    scenario_id = services.scenarios.create_scenario("Draft scenario", category_id)
+    window = MainWindow(services)
+    page = window.milestone_page
+    page.new_milestone()
+    page.name_edit.setText("Unsaved milestone")
+    page.message_edit.setPlainText("Draft message")
+
+    window.library_page.add_message("Another library message")
+    window._on_scenarios_changed(scenario_id)
+    assert page.name_edit.text() == "Unsaved milestone"
+    assert page.message_edit.toPlainText() == "Draft message"
+
+    window._on_library_changed(categories_changed=True)
+
+    assert page.name_edit.text() == "Unsaved milestone"
+    assert page.message_edit.toPlainText() == "Draft message"
+    assert page.selected_scenario_id == scenario_id
+    window.close()
+
+
+def test_milestone_firing_status_refreshes_after_simulation_event(tmp_path, qapp) -> None:
+    services = build_application_services(tmp_path)
+    category_id = services.library.create_category("Milestone firing")
+    services.library.add_message(category_id, "Scenario message")
+    scenario_id = services.scenarios.create_scenario("Firing scenario", category_id)
+    milestone_id = services.scenarios.add_milestone(
+        scenario_id, "First event", 1, None, "Milestone message", True, 0
+    )
+    window = MainWindow(services)
+    page = window.milestone_page
+
+    assert "Fired" not in page.milestone_list.item(0).text()
+    engine = ScenarioEngine(services.scenarios, services.library)
+    assert engine.claim_milestone(milestone_id, 1)
+
+    window._on_events_emitted("test-target", ())
+
+    assert "Fired" in page.milestone_list.item(0).text()
     window.close()
