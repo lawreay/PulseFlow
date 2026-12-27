@@ -486,9 +486,7 @@ class MainWindow(QMainWindow):
 
     def _refresh_target_controls(self, *_args: object) -> None:
         editable = self.session is None or not self.session.active
-        self.remove_target_button.setEnabled(
-            editable and self.target_list.currentRow() >= 0
-        )
+        self.remove_target_button.setEnabled(editable and self.target_list.currentRow() >= 0)
         self.target_list.setEnabled(editable)
 
     def _remove_selected_target(self) -> None:
