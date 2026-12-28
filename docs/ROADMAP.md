@@ -18,15 +18,15 @@
 - [x] Captured-window verification before sending
 - [x] Interval and session-limit controls
 - [x] Stop control
-- [x] Windows manual testing against a private test destination (user verified)
-- [x] Windows packaging and clean-install verification (installer and uninstaller tested)
+- [ ] Windows manual testing against a private test destination
+- [ ] Windows packaging and clean-install verification
 
 ## Phase 3 — Controlled sequence and scheduling
 - [x] Pure sequence engine for ordered category steps
 - [x] Bounded consecutive repeats per step
 - [x] Conditional step placement after a configured successful-send count
 - [x] Advance sequence only after successful send confirmation
-- [x] Pure fixed and randomized interval scheduler with a 1-second minimum
+- [x] Pure fixed and randomized interval scheduler with a 10-second minimum
 - [x] Persist named sequences and ordered steps in SQLite
 - [x] Build sequence editor UI
 - [x] Integrate sequence execution into Live Session
@@ -34,8 +34,8 @@
 - [x] Sequential management of multiple independently captured targets
 - [x] Visual click-to-capture selection of one or more input fields
 - [x] Window identity, bounds, and focus revalidation before each send
-- [ ] Semantic Windows UI Automation control discovery and dynamic field revalidation (deferred; current targeting is explicit point capture)
-- [x] Windows manual tests using private, authorised destinations (user verified)
+- [ ] Semantic Windows UI Automation control discovery and dynamic field revalidation
+- [ ] Windows manual tests using private, authorised destinations
 
 ## Deferred
 - Incoming message/comment detection
