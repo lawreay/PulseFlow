@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from PIL import Image
@@ -17,6 +18,7 @@ ICO_PATH = OUTPUT_DIR / "PulseFlow.ico"
 
 
 def main() -> None:
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     app = QGuiApplication([])
     renderer = QSvgRenderer(str(SVG_PATH))
