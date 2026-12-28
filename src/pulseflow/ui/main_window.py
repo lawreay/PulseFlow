@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from pulseflow import __version__
 from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
 from pulseflow.app.container import ApplicationServices
 from pulseflow.services.interval_scheduler import (
@@ -895,26 +896,44 @@ class MainWindow(QMainWindow):
         self._show_information_dialog(
             "About PulseFlow",
             "PulseFlow",
-            "<p>A local-first desktop tool for deliberate, reusable message workflows.</p>"
-            "<p>Messages, target details, and session configuration stay on this device.</p>",
+            f"<p><b>Version {__version__} · First release</b></p>"
+            "<p>A local-first Windows desktop tool for deliberate, reusable message workflows.</p>"
+            "<p>Build message libraries, create reusable sequences, and send to desktop input "
+            "fields that you explicitly select.</p>"
+            "<p>Messages, settings, and captured target details are stored locally "
+            "on your device.</p>",
         )
 
     def _show_privacy_policy(self) -> None:
         self._show_information_dialog(
             "Privacy & policy",
             "Privacy & policy",
-            "<p><b>Local by design.</b> PulseFlow stores its message library and settings "
-            "locally. It does not collect passwords, cookies, access tokens, telemetry, "
-            "or incoming messages.</p><p>Use the app only with accounts and destinations "
-            "you own or are authorised to operate.</p>",
+            "<p><b>No data collection or telemetry.</b> PulseFlow does not send personal "
+            "information, usage analytics, browsing history, passwords, cookies, access tokens, "
+            "or incoming messages to the developer or to PulseFlow servers.</p>"
+            "<p><b>Local storage.</b> Your message library, settings, captured target details, "
+            "and diagnostic logs are stored on your device. PulseFlow has no account system, "
+            "cloud synchronisation, or background telemetry.</p>"
+            "<p>When you start a session, the messages you choose are entered into the desktop "
+            "destination you selected. That is the purpose of the app, not "
+            "background collection.</p>"
+            "<p>Use the app only with accounts and destinations you own or are "
+            "authorised to operate.</p>",
         )
 
     def _show_developer(self) -> None:
         self._show_information_dialog(
             "About the developer",
             "Built by Lawrence Phuka Chikapa",
-            "<p>Developer: <b>Lawrence Phuka Chikapa</b></p>"
-            '<p>GitHub: <a href="https://github.com/lawreay1">lawreay1</a></p>',
+            "<p><b>Lawrence Phuka Chikapa</b> is a Malawi-based IT professional and software "
+            "developer focused on building practical digital tools, desktop applications, "
+            "and systems that solve real operational problems.</p>"
+            "<p>His work brings together software development, IT operations, product design, "
+            "and hands-on technical support.</p>"
+            "<p><b>Country:</b> Malawi</p>"
+            '<p><b>Website:</b> <a href="https://lawreay.github.io/portfolio/">'
+            "lawreay.github.io/portfolio</a></p>"
+            '<p><b>GitHub:</b> <a href="https://github.com/lawreay">github.com/lawreay</a></p>',
         )
 
     def _show_error(self, message: str) -> None:
