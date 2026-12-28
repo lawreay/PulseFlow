@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QCloseEvent
+from PySide6.QtGui import QCloseEvent, QIcon
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -78,6 +80,13 @@ class MainWindow(QMainWindow):
         self._target_rotation_index = 0
         self.session: LiveSessionController | None = None
         self.interval_scheduler: IntervalScheduler | None = None
+        icon_path = Path(__file__).resolve().parent.parent / "assets" / "snowflake.svg"
+        app_icon = QIcon(str(icon_path))
+        self.setWindowIcon(app_icon)
+        app = QApplication.instance()
+        if app is not None:
+            app.setWindowIcon(app_icon)
+
         self.session_overlay = SessionOverlay()
         self.session_overlay.emergency_stop_requested.connect(self.stop_session)
         self.session_overlay.delay_changed.connect(self._set_live_delay)
@@ -115,8 +124,9 @@ class MainWindow(QMainWindow):
         header.setSpacing(10)
         brand_mark = QLabel("PF")
         brand_mark.setObjectName("brand-mark")
-        brand_mark.setAccessibleName("PulseFlow logo")
+        brand_mark.setAccessibleName("PulseFlow snowflake logo")
         brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        brand_mark.setPixmap(QIcon(str(icon_path)).pixmap(38, 38))
         header.addWidget(brand_mark)
         brand = QLabel("PulseFlow")
         brand.setObjectName("brand")
@@ -379,8 +389,7 @@ class MainWindow(QMainWindow):
             }
             QLabel#brand-mark {
                 min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
-                background: #75e6da; color: #10213d; border-radius: 12px;
-                font-size: 15px; font-weight: 800; letter-spacing: 1px;
+                background: transparent; border: 0;
             }
             QLabel#brand { color: #ffffff; font-size: 22px; font-weight: 750; }
             QLabel#brand-subtitle {
@@ -424,12 +433,19 @@ class MainWindow(QMainWindow):
                 selection-color: #302e75; outline: 0;
             }
             QListWidget {
-                background: #fbfcff; border: 1px solid #e0e6f0; border-radius: 10px;
+                background: #fbfcff; color: #182033;
+                border: 1px solid #e0e6f0; border-radius: 10px;
                 padding: 5px; outline: 0;
+                selection-background-color: #dceaf8; selection-color: #17324d;
             }
-            QListWidget::item { border-radius: 7px; padding: 7px 9px; margin: 2px; }
-            QListWidget::item:hover { background: #eff2fb; }
-            QListWidget::item:selected { background: #e8e7ff; color: #302e75; font-weight: 650; }
+            QListWidget::item {
+                color: #182033; border-radius: 7px; padding: 7px 9px; margin: 2px;
+            }
+            QListWidget::item:hover { background: #edf3f9; color: #182033; }
+            QListWidget::item:selected {
+                background: #dceaf8; color: #17324d; font-weight: 650;
+            }
+            QListWidget::item:selected:hover { background: #d3e4f4; color: #17324d; }
             QPushButton {
                 min-height: 20px; padding: 8px 14px; border-radius: 8px; font-weight: 700;
                 background: #eef1f7; color: #33415c; border: 1px solid transparent;
