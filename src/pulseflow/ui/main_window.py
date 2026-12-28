@@ -81,11 +81,11 @@ class MainWindow(QMainWindow):
         self.session: LiveSessionController | None = None
         self.interval_scheduler: IntervalScheduler | None = None
         icon_path = Path(__file__).resolve().parent.parent / "assets" / "snowflake.svg"
-        app_icon = QIcon(str(icon_path))
-        self.setWindowIcon(app_icon)
+        self.app_icon = QIcon(str(icon_path))
+        self.setWindowIcon(self.app_icon)
         app = QApplication.instance()
         if app is not None:
-            app.setWindowIcon(app_icon)
+            app.setWindowIcon(self.app_icon)
 
         self.session_overlay = SessionOverlay()
         self.session_overlay.emergency_stop_requested.connect(self.stop_session)
@@ -126,7 +126,7 @@ class MainWindow(QMainWindow):
         brand_mark.setObjectName("brand-mark")
         brand_mark.setAccessibleName("PulseFlow snowflake logo")
         brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        brand_mark.setPixmap(QIcon(str(icon_path)).pixmap(38, 38))
+        brand_mark.setPixmap(self.app_icon.pixmap(38, 38))
         header.addWidget(brand_mark)
         brand = QLabel("PulseFlow")
         brand.setObjectName("brand")
