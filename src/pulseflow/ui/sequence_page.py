@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -258,6 +259,9 @@ class SequencePage(QWidget):
         sequence_buttons = QHBoxLayout()
         self.add_sequence_button = QPushButton("Add")
         self.add_sequence_button.setObjectName("primary-button")
+        self.add_sequence_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder)
+        )
         self.add_sequence_button.setAccessibleName("Create message sequence")
         self.add_sequence_button.clicked.connect(self._prompt_add_sequence)
         self.rename_sequence_button = QPushButton("Rename")
@@ -270,6 +274,9 @@ class SequencePage(QWidget):
 
         self.delete_sequence_button = QPushButton("Delete sequence")
         self.delete_sequence_button.setObjectName("danger-outline-button")
+        self.delete_sequence_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+        )
         self.delete_sequence_button.setAccessibleName("Delete selected sequence")
         self.delete_sequence_button.clicked.connect(self._delete_sequence)
         sequence_layout.addWidget(self.delete_sequence_button)
@@ -342,6 +349,9 @@ class SequencePage(QWidget):
         step_buttons = QHBoxLayout()
         self.add_step_button = QPushButton("Add step")
         self.add_step_button.setObjectName("primary-button")
+        self.add_step_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder)
+        )
         self.add_step_button.setAccessibleName("Add category step to sequence")
         self.add_step_button.clicked.connect(self._add_step_from_editor)
         self.update_step_button = QPushButton("Save step")
@@ -356,13 +366,18 @@ class SequencePage(QWidget):
 
         step_actions = QHBoxLayout()
         self.move_up_button = QPushButton("Move up")
+        self.move_up_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowUp))
         self.move_up_button.setAccessibleName("Move selected sequence step up")
         self.move_up_button.clicked.connect(lambda: self._move_step(-1))
         self.move_down_button = QPushButton("Move down")
+        self.move_down_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowDown))
         self.move_down_button.setAccessibleName("Move selected sequence step down")
         self.move_down_button.clicked.connect(lambda: self._move_step(1))
         self.remove_step_button = QPushButton("Remove step")
         self.remove_step_button.setObjectName("danger-outline-button")
+        self.remove_step_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+        )
         self.remove_step_button.setAccessibleName("Remove selected sequence step")
         self.remove_step_button.clicked.connect(self._remove_step)
         step_actions.addWidget(self.move_up_button)

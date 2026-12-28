@@ -5,17 +5,24 @@ from __future__ import annotations
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStyle,
     QTabWidget,
+    QTextBrowser,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -30,13 +37,38 @@ from pulseflow.services.interval_scheduler import (
 from pulseflow.services.live_session import LiveSessionController
 from pulseflow.ui.library_page import LibraryPage
 from pulseflow.ui.sequence_page import SequencePage
+from pulseflow.ui.session_overlay import SessionOverlay
 
 
 class MainWindow(QMainWindow):
     """A three-workspace app for live sessions, message libraries, and sequences."""
 
-    MINIMUM_INTERVAL_SECONDS = 10
+    MINIMUM_INTERVAL_SECONDS = 1
     MAXIMUM_SESSION_MESSAGES = 30
+    COMPACT_WIDTH = 860
+    COMPACT_HEIGHT = 700
+    DROPDOWN_VIEW_STYLESHEET = """
+        QListView {
+            background: #ffffff;
+            color: #182033;
+            border: 1px solid #aebbd0;
+            border-radius: 6px;
+            outline: 0;
+            padding: 4px;
+        }
+        QListView::item {
+            min-height: 28px;
+            padding: 4px 8px;
+            background: #ffffff;
+            color: #182033;
+            border-radius: 5px;
+        }
+        QListView::item:hover { background: #eff2fb; color: #182033; }
+        QListView::item:selected { background: #4f46e5; color: #ffffff; }
+        QScrollBar:vertical { width: 8px; background: #ffffff; margin: 4px 2px; }
+        QScrollBar::handle:vertical { min-height: 24px; background: #b7c2d4; border-radius: 4px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+    """
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -46,10 +78,13 @@ class MainWindow(QMainWindow):
         self._target_rotation_index = 0
         self.session: LiveSessionController | None = None
         self.interval_scheduler: IntervalScheduler | None = None
+        self.session_overlay = SessionOverlay()
+        self.session_overlay.emergency_stop_requested.connect(self.stop_session)
+        self.session_overlay.delay_changed.connect(self._set_live_delay)
         self.setWindowTitle("PulseFlow")
-        self.setMinimumSize(900, 640)
-        self.resize(1120, 760)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
         self._build_ui()
+        self.setFixedSize(self.COMPACT_WIDTH, self.COMPACT_HEIGHT)
 
         self.capture_timer = QTimer(self)
         self.capture_timer.setInterval(100)
@@ -68,16 +103,27 @@ class MainWindow(QMainWindow):
 
     def _build_ui(self) -> None:
         root = QWidget()
+        root.setObjectName("app-root")
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(24, 20, 24, 24)
-        layout.setSpacing(16)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
 
-        header = QHBoxLayout()
+        header_surface = QFrame()
+        header_surface.setObjectName("app-header")
+        header = QHBoxLayout(header_surface)
+        header.setContentsMargins(14, 12, 14, 12)
+        header.setSpacing(10)
+        brand_mark = QLabel("PF")
+        brand_mark.setObjectName("brand-mark")
+        brand_mark.setAccessibleName("PulseFlow logo")
+        brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        header.addWidget(brand_mark)
         brand = QLabel("PulseFlow")
         brand.setObjectName("brand")
-        subtitle = QLabel("CONTROLLED MESSAGE SENDER")
-        subtitle.setObjectName("muted")
+        subtitle = QLabel("CONTROLLED MESSAGE SENDER  ·  LOCAL & DELIBERATE")
+        subtitle.setObjectName("brand-subtitle")
         title_group = QVBoxLayout()
+        title_group.setSpacing(2)
         title_group.addWidget(brand)
         title_group.addWidget(subtitle)
         header.addLayout(title_group)
@@ -86,25 +132,41 @@ class MainWindow(QMainWindow):
         self.session_status.setObjectName("session-status")
         self.session_status.setAccessibleName("Session status")
         header.addWidget(self.session_status)
-        layout.addLayout(header)
+        self.info_menu_button = QToolButton()
+        self.info_menu_button.setObjectName("header-menu")
+        self.info_menu_button.setText("•••")
+        self.info_menu_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self.info_menu_button.setAccessibleName("PulseFlow information and policies")
+        self.info_menu_button.setToolTip("About, privacy, and developer information")
+        self.info_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        info_menu = QMenu(self.info_menu_button)
+        info_menu.addAction("About PulseFlow", self._show_about)
+        info_menu.addAction("Privacy & policy", self._show_privacy_policy)
+        info_menu.addAction("About the developer", self._show_developer)
+        self.info_menu_button.setMenu(info_menu)
+        header.addWidget(self.info_menu_button)
+        layout.addWidget(header_surface)
 
         self.tabs = QTabWidget()
         self.tabs.setAccessibleName("PulseFlow sections")
         self.live_page = QWidget()
         live_layout = QVBoxLayout(self.live_page)
-        live_layout.setContentsMargins(4, 12, 4, 4)
-        live_layout.setSpacing(16)
+        live_layout.setContentsMargins(2, 8, 2, 2)
+        live_layout.setSpacing(8)
 
         panel = QFrame()
         panel.setObjectName("panel")
         panel_layout = QVBoxLayout(panel)
-        panel_layout.setContentsMargins(24, 22, 24, 22)
-        panel_layout.setSpacing(14)
+        panel_layout.setContentsMargins(18, 16, 18, 16)
+        panel_layout.setSpacing(9)
 
-        heading = QLabel("Live session")
+        eyebrow = QLabel("LIVE SESSION")
+        eyebrow.setObjectName("eyebrow")
+        panel_layout.addWidget(eyebrow)
+        heading = QLabel("Send with confidence")
         heading.setObjectName("page-title")
         description = QLabel(
-            "Choose a category, capture the target comment box, then start sending."
+            "Set a source, add the inputs you own, and let PulseFlow keep each send on track."
         )
         description.setObjectName("muted")
         panel_layout.addWidget(heading)
@@ -115,6 +177,7 @@ class MainWindow(QMainWindow):
         self.source_mode_combo = QComboBox()
         self.source_mode_combo.addItem("Random category", "category")
         self.source_mode_combo.addItem("Saved sequence", "sequence")
+        self._configure_dropdown(self.source_mode_combo)
         self.source_mode_combo.setAccessibleName("Message source mode")
         source_label.setBuddy(self.source_mode_combo)
         self.source_mode_combo.currentIndexChanged.connect(self._on_source_mode_changed)
@@ -124,6 +187,7 @@ class MainWindow(QMainWindow):
         self.category_label = QLabel("Message category")
         self.category_label.setObjectName("field-label")
         self.category_combo = QComboBox()
+        self._configure_dropdown(self.category_combo)
         self.category_combo.setAccessibleName("Message category")
         self.category_label.setBuddy(self.category_combo)
         self.category_combo.setMinimumHeight(38)
@@ -133,6 +197,7 @@ class MainWindow(QMainWindow):
         self.sequence_label = QLabel("Saved sequence")
         self.sequence_label.setObjectName("field-label")
         self.sequence_combo = QComboBox()
+        self._configure_dropdown(self.sequence_combo)
         self.sequence_combo.setAccessibleName("Saved message sequence")
         self.sequence_label.setBuddy(self.sequence_combo)
         self.sequence_combo.setMinimumHeight(38)
@@ -150,11 +215,14 @@ class MainWindow(QMainWindow):
         target_label.setObjectName("field-label")
         target_header.addWidget(target_label)
         target_header.addStretch(1)
-        self.capture_target_button = QPushButton("Add target")
+        self.capture_target_button = QPushButton("+ Add target")
         self.capture_target_button.setObjectName("quiet-button")
         self.capture_target_button.setAccessibleName("Add target comment input box")
         target_label.setBuddy(self.capture_target_button)
         self.capture_target_button.clicked.connect(self._begin_target_capture)
+        self.capture_target_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder)
+        )
         target_header.addWidget(self.capture_target_button)
         panel_layout.addLayout(target_header)
 
@@ -181,6 +249,9 @@ class MainWindow(QMainWindow):
         self.remove_target_button.setObjectName("danger-outline-button")
         self.remove_target_button.setAccessibleName("Remove selected target input")
         self.remove_target_button.clicked.connect(self._remove_selected_target)
+        self.remove_target_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+        )
         target_list_row.addWidget(self.target_list, 1)
         target_list_row.addWidget(self.remove_target_button)
         panel_layout.addLayout(target_list_row)
@@ -193,6 +264,7 @@ class MainWindow(QMainWindow):
         self.interval_mode_combo = QComboBox()
         self.interval_mode_combo.addItem("Fixed", IntervalMode.FIXED.value)
         self.interval_mode_combo.addItem("Random range", IntervalMode.RANDOM.value)
+        self._configure_dropdown(self.interval_mode_combo)
         self.interval_mode_combo.setAccessibleName("Message interval mode")
         interval_mode_label.setBuddy(self.interval_mode_combo)
         self.interval_mode_combo.currentIndexChanged.connect(self._on_interval_mode_changed)
@@ -257,15 +329,17 @@ class MainWindow(QMainWindow):
         panel_layout.addLayout(settings)
 
         actions = QHBoxLayout()
-        self.start_button = QPushButton("Start session")
+        self.start_button = QPushButton("Start session  →")
         self.start_button.setObjectName("primary-button")
         self.start_button.setAccessibleName("Start message session")
         self.start_button.clicked.connect(self.start_session)
+        self.start_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay))
         self.stop_button = QPushButton("Stop")
         self.stop_button.setObjectName("danger-button")
         self.stop_button.setAccessibleName("Stop live message session")
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop_session)
+        self.stop_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MediaStop))
         actions.addWidget(self.start_button)
         actions.addWidget(self.stop_button)
         actions.addStretch(1)
@@ -276,7 +350,6 @@ class MainWindow(QMainWindow):
         self.activity_label.setAccessibleName("Messages sent in current session")
         panel_layout.addWidget(self.activity_label)
         live_layout.addWidget(panel)
-        live_layout.addStretch(1)
 
         self.library_page = LibraryPage(self.services)
         self.sequence_page = SequencePage(self.services)
@@ -285,42 +358,132 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.live_page, "Live Session")
         self.tabs.addTab(self.library_page, "Message Library")
         self.tabs.addTab(self.sequence_page, "Sequences")
+        self.tabs.setTabIcon(0, self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay))
+        self.tabs.setTabIcon(1, self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon))
+        self.tabs.setTabIcon(
+            2, self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView)
+        )
         layout.addWidget(self.tabs, 1)
         self._on_source_mode_changed()
 
         self.setCentralWidget(root)
         self.setStyleSheet(
             """
-            QMainWindow, QWidget { background: #f5f6f7; color: #17191c; }
-            QLabel#brand { font-size: 24px; font-weight: 700; }
-            QLabel#page-title { font-size: 20px; font-weight: 650; }
-            QLabel#muted { color: #626a73; }
-            QLabel#field-label { font-weight: 600; }
-            QLabel#session-status { color: #475569; font-weight: 600; }
-            QFrame#panel { background: #ffffff; border: 1px solid #dfe3e8; border-radius: 12px; }
+            QMainWindow, QWidget#app-root {
+                background: #f6f7fb; color: #182033; font-family: "Segoe UI";
+            }
+            QFrame#app-header {
+                background: #18233f;
+                border: 1px solid #243456;
+                border-radius: 16px;
+            }
+            QLabel#brand-mark {
+                min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
+                background: #75e6da; color: #10213d; border-radius: 12px;
+                font-size: 15px; font-weight: 800; letter-spacing: 1px;
+            }
+            QLabel#brand { color: #ffffff; font-size: 22px; font-weight: 750; }
+            QLabel#brand-subtitle {
+                color: #a9b8d4; font-size: 10px; font-weight: 650; letter-spacing: 1px;
+            }
+            QLabel#page-title { color: #18233f; font-size: 24px; font-weight: 750; }
+            QLabel#panel-title { color: #18233f; font-size: 17px; font-weight: 700; }
+            QLabel#eyebrow {
+                color: #4f46e5; font-size: 10px; font-weight: 750; letter-spacing: 1.4px;
+            }
+            QLabel#muted { color: #65718a; }
+            QLabel#field-label { color: #34415b; font-size: 12px; font-weight: 700; }
+            QLabel#session-status {
+                background: #e8eefb; color: #38517d; border: 1px solid #d7e1f4;
+                border-radius: 12px; padding: 7px 11px; font-weight: 700;
+            }
+            QToolButton#header-menu {
+                min-width: 30px; min-height: 30px; background: #26375a; border: 1px solid #40557d;
+                border-radius: 9px;
+            }
+            QToolButton#header-menu:hover { background: #334970; }
+            QMenu { background: #ffffff; color: #182033; border: 1px solid #d8dfeb; padding: 5px; }
+            QMenu::item { padding: 8px 24px 8px 12px; border-radius: 6px; }
+            QMenu::item:selected { background: #e8e7ff; color: #302e75; }
+            QFrame#panel {
+                background: #ffffff; border: 1px solid #e3e8f1; border-radius: 14px;
+            }
+            QFrame#editor-panel {
+                background: #f5f7ff; border: 1px solid #dfe5f4; border-radius: 10px;
+            }
             QComboBox, QSpinBox {
-                background: #ffffff;
-                border: 1px solid #cbd1d8;
-                padding: 8px;
-                border-radius: 6px;
+                min-height: 20px; background: #fbfcff; border: 1px solid #d8dfeb;
+                color: #182033; padding: 7px 10px; border-radius: 8px;
+                selection-background-color: #4f46e5;
             }
-            QPushButton { padding: 9px 16px; border-radius: 6px; font-weight: 600; }
+            QComboBox:hover, QSpinBox:hover { border-color: #9aa8c2; background: #ffffff; }
+            QComboBox:focus, QSpinBox:focus { border: 2px solid #6366f1; padding: 6px 9px; }
+            QComboBox::drop-down { border: 0; width: 28px; }
+            QComboBox QAbstractItemView {
+                background: #ffffff; border: 1px solid #d8dfeb; selection-background-color: #e8e7ff;
+                selection-color: #302e75; outline: 0;
+            }
+            QListWidget {
+                background: #fbfcff; border: 1px solid #e0e6f0; border-radius: 10px;
+                padding: 5px; outline: 0;
+            }
+            QListWidget::item { border-radius: 7px; padding: 7px 9px; margin: 2px; }
+            QListWidget::item:hover { background: #eff2fb; }
+            QListWidget::item:selected { background: #e8e7ff; color: #302e75; font-weight: 650; }
+            QPushButton {
+                min-height: 20px; padding: 8px 14px; border-radius: 8px; font-weight: 700;
+                background: #eef1f7; color: #33415c; border: 1px solid transparent;
+            }
+            QPushButton:hover { background: #e1e7f2; color: #17213a; }
+            QPushButton:pressed { background: #d5ddeb; }
             QPushButton#primary-button {
-                background: #1769aa;
-                color: white;
-                border: 1px solid #1769aa;
+                background: #4f46e5; color: white; border: 1px solid #4f46e5;
             }
-            QPushButton#quiet-button { background: #ffffff; border: 1px solid #cbd1d8; }
+            QPushButton#primary-button:hover { background: #4338ca; border-color: #4338ca; }
+            QPushButton#quiet-button {
+                background: #ffffff; color: #46536c; border: 1px solid #d8dfeb;
+            }
+            QPushButton#quiet-button:hover { background: #f3f5fb; border-color: #aebbd0; }
             QPushButton#danger-button {
-                background: #b42318;
-                color: white;
-                border: 1px solid #b42318;
+                background: #d9445f; color: white; border: 1px solid #d9445f;
             }
-            QPushButton:disabled { color: #89919a; background: #e8ebee; border-color: #d5d9de; }
-            QTabWidget::pane { border: 1px solid #dfe3e8; background: #ffffff; border-radius: 8px; }
-            QTabBar::tab { padding: 10px 18px; background: #e9edf1; }
-            QTabBar::tab:selected { background: #ffffff; }
-            *:focus { outline: 2px solid #1769aa; outline-offset: 1px; }
+            QPushButton#danger-button:hover { background: #bf344e; border-color: #bf344e; }
+            QPushButton#danger-outline-button {
+                background: #fff7f8; color: #c53751; border: 1px solid #f0bdc8;
+            }
+            QPushButton#danger-outline-button:hover { background: #fdebed; border-color: #db7185; }
+            QPushButton:disabled { color: #9aa5b7; background: #f0f2f6; border-color: #e4e7ee; }
+            QTabWidget::pane {
+                top: -1px; border: 1px solid #e2e7f0; background: #ffffff; border-radius: 12px;
+            }
+            QTabBar::tab {
+                min-width: 110px; padding: 8px 12px; margin-right: 3px; background: #e9edf5;
+                color: #68748b; border: 1px solid transparent; border-top-left-radius: 9px;
+                border-top-right-radius: 9px;
+                font-weight: 650;
+            }
+            QTabBar::tab:hover { background: #e0e6f1; color: #31405c; }
+            QTabBar::tab:selected {
+                background: #ffffff; color: #4f46e5; border-color: #e2e7f0;
+                border-bottom-color: #ffffff;
+            }
+            QCheckBox { spacing: 7px; color: #42516b; }
+            QCheckBox::indicator {
+                width: 16px; height: 16px; border: 1px solid #bdc8d9; border-radius: 5px;
+                background: #ffffff;
+            }
+            QCheckBox::indicator:checked { background: #4f46e5; border-color: #4f46e5; }
+            QSlider::groove:horizontal { height: 6px; background: #dce3ef; border-radius: 3px; }
+            QSlider::handle:horizontal {
+                width: 16px; margin: -5px 0; background: #4f46e5; border-radius: 8px;
+            }
+            QScrollBar:vertical { width: 10px; background: transparent; margin: 4px; }
+            QScrollBar::handle:vertical {
+                min-height: 28px; background: #c4ccda; border-radius: 5px;
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+            QMessageBox { background: #ffffff; }
+            *:focus { outline: 2px solid #7c7ff4; outline-offset: 1px; }
             """
         )
 
@@ -339,6 +502,23 @@ class MainWindow(QMainWindow):
             index = self.category_combo.findData(selected_id)
             if index >= 0:
                 self.category_combo.setCurrentIndex(index)
+        self._update_dropdown_visible_items(self.category_combo)
+
+    def _configure_dropdown(self, combo: QComboBox) -> None:
+        """Keep popup options readable instead of inheriting platform dark list styles."""
+        combo.view().setStyleSheet(self.DROPDOWN_VIEW_STYLESHEET)
+        combo.model().rowsInserted.connect(
+            lambda *_args, target=combo: self._update_dropdown_visible_items(target)
+        )
+        combo.model().rowsRemoved.connect(
+            lambda *_args, target=combo: self._update_dropdown_visible_items(target)
+        )
+        self._update_dropdown_visible_items(combo)
+
+    @staticmethod
+    def _update_dropdown_visible_items(combo: QComboBox) -> None:
+        """Avoid a platform popup frame reserving empty dark rows below choices."""
+        combo.setMaxVisibleItems(max(1, min(combo.count(), 8)))
 
     def refresh_sequences(self, selected_sequence_id: int | None = None) -> None:
         """Refresh the saved-sequence selector while preserving its selection."""
@@ -356,6 +536,7 @@ class MainWindow(QMainWindow):
             index = self.sequence_combo.findData(selected_id)
             if index >= 0:
                 self.sequence_combo.setCurrentIndex(index)
+        self._update_dropdown_visible_items(self.sequence_combo)
         self.sequence_hint_label.setVisible(
             self.source_mode_combo.currentData() == "sequence" and self.sequence_combo.count() == 0
         )
@@ -409,6 +590,7 @@ class MainWindow(QMainWindow):
         try:
             self.desktop_input.begin_capture()
         except Exception as exc:
+            QApplication.beep()
             QMessageBox.warning(self, "Target capture unavailable", str(exc))
             return
         self.target_description.setText(
@@ -504,7 +686,21 @@ class MainWindow(QMainWindow):
         if not self.targets:
             raise RuntimeError("No target inputs are configured")
         target = self.targets[self._target_rotation_index]
-        self.desktop_input.send_text(target, text)
+        self.session_overlay.set_target(
+            self._target_rotation_index + 1, len(self.targets), target.window_title
+        )
+        # The overlay is intentionally topmost, so hide it during the actual
+        # click to ensure it cannot cover a captured input beneath it.
+        overlay_visible = self.session_overlay.isVisible()
+        if overlay_visible:
+            self.session_overlay.hide()
+            QApplication.processEvents()
+        try:
+            self.desktop_input.send_text(target, text)
+        finally:
+            if overlay_visible and self.session is not None and self.session.active:
+                self.session_overlay.show()
+                self.session_overlay.raise_()
         self._target_rotation_index = (self._target_rotation_index + 1) % len(self.targets)
 
     def start_session(self) -> None:
@@ -542,29 +738,63 @@ class MainWindow(QMainWindow):
                 if category_id is None:
                     raise ValueError("Create or select a category containing messages first.")
                 self.session.start(int(category_id))
-            self._send_next_message()
         except Exception as exc:
             self._show_error(str(exc))
             self.stop_session()
             return
 
         if self.session is not None and self.session.active:
-            self.session_status.setText("Session active")
-            self.start_button.setEnabled(False)
-            self.stop_button.setEnabled(True)
-            self.capture_target_button.setEnabled(False)
-            self.target_list.setEnabled(False)
-            self.remove_target_button.setEnabled(False)
-            self.source_mode_combo.setEnabled(False)
-            self.category_combo.setEnabled(False)
-            self.sequence_combo.setEnabled(False)
-            self.interval_mode_combo.setEnabled(False)
-            self.delay_spin.setEnabled(False)
-            self.minimum_delay_spin.setEnabled(False)
-            self.maximum_delay_spin.setEnabled(False)
-            self.limit_spin.setEnabled(False)
-            self.library_page.set_locked(True)
-            self.sequence_page.set_locked(True)
+            self._set_session_running_ui()
+            self._show_session_overlay()
+            self._send_next_message()
+
+    def _set_session_running_ui(self) -> None:
+        self.session_status.setText("Session active")
+        self.start_button.setEnabled(False)
+        self.stop_button.setEnabled(True)
+        self.capture_target_button.setEnabled(False)
+        self.target_list.setEnabled(False)
+        self.remove_target_button.setEnabled(False)
+        self.source_mode_combo.setEnabled(False)
+        self.category_combo.setEnabled(False)
+        self.sequence_combo.setEnabled(False)
+        self.interval_mode_combo.setEnabled(False)
+        self.delay_spin.setEnabled(False)
+        self.minimum_delay_spin.setEnabled(False)
+        self.maximum_delay_spin.setEnabled(False)
+        self.limit_spin.setEnabled(False)
+        self.library_page.set_locked(True)
+        self.sequence_page.set_locked(True)
+
+    def _show_session_overlay(self) -> None:
+        if self.session is None:
+            return
+        self.session_overlay.set_expanded(True)
+        self.session_overlay.set_progress(self.session.sent_count, self.limit_spin.value())
+        self.session_overlay.set_message(None)
+        self.session_overlay.set_delay(self._build_interval_schedule().minimum_seconds)
+        self.showMinimized()
+        self.session_overlay.show()
+        self.session_overlay.raise_()
+
+    def _set_live_delay(self, seconds: int) -> None:
+        """Use an overlay speed change for all remaining sends in this session."""
+        if self.session is None or not self.session.active:
+            return
+        self.interval_mode_combo.setCurrentIndex(
+            self.interval_mode_combo.findData(IntervalMode.FIXED.value)
+        )
+        self.delay_spin.setValue(seconds)
+        self.interval_scheduler = IntervalScheduler(
+            IntervalSchedule(
+                mode=IntervalMode.FIXED,
+                minimum_seconds=seconds,
+                maximum_seconds=seconds,
+            )
+        )
+        self.session_overlay.set_delay(seconds)
+        if self.session_timer.isActive():
+            self.session_timer.start(seconds * 1000)
 
     def _send_next_message(self) -> None:
         if self.session is None or not self.session.active:
@@ -577,6 +807,8 @@ class MainWindow(QMainWindow):
             self.stop_session()
             return
         self.activity_label.setText(f"{self.session.sent_count} messages sent")
+        self.session_overlay.set_progress(self.session.sent_count, self.limit_spin.value())
+        self.session_overlay.set_message(sent)
         if sent is None or not self.session.active:
             sequence_complete = self.session.sequence_complete
             reached_limit = self.session.sent_count >= self.limit_spin.value()
@@ -588,6 +820,7 @@ class MainWindow(QMainWindow):
             return
         if self.interval_scheduler is not None:
             next_delay = self.interval_scheduler.next_delay_seconds()
+            self.session_overlay.set_delay(next_delay)
             self.session_timer.start(next_delay * 1000)
 
     def stop_session(self) -> None:
@@ -608,17 +841,74 @@ class MainWindow(QMainWindow):
         self.maximum_delay_spin.setEnabled(True)
         self.limit_spin.setEnabled(True)
         self.interval_scheduler = None
+        self.session_overlay.hide()
         self.library_page.set_locked(False)
         self.sequence_page.set_locked(False)
         if self.session_status.text() != "Session limit reached":
             self.session_status.setText("Session stopped")
+        if not self.isVisible() or self.isMinimized():
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
+
+    def _show_information_dialog(self, title: str, heading: str, body: str) -> None:
+        """Show compact local product information without leaving the app."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setModal(True)
+        dialog.setFixedWidth(460)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22, 20, 22, 18)
+        layout.setSpacing(10)
+        title_label = QLabel(heading)
+        title_label.setObjectName("dialog-title")
+        layout.addWidget(title_label)
+        content = QTextBrowser()
+        content.setOpenExternalLinks(True)
+        content.setFrameShape(QTextBrowser.Shape.NoFrame)
+        content.setHtml(body)
+        content.setMinimumHeight(150)
+        layout.addWidget(content)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
+
+    def _show_about(self) -> None:
+        self._show_information_dialog(
+            "About PulseFlow",
+            "PulseFlow",
+            "<p>A local-first desktop tool for deliberate, reusable message workflows.</p>"
+            "<p>Messages, target details, and session configuration stay on this device.</p>",
+        )
+
+    def _show_privacy_policy(self) -> None:
+        self._show_information_dialog(
+            "Privacy & policy",
+            "Privacy & policy",
+            "<p><b>Local by design.</b> PulseFlow stores its message library and settings "
+            "locally. It does not collect passwords, cookies, access tokens, telemetry, "
+            "or incoming messages.</p><p>Use the app only with accounts and destinations "
+            "you own or are authorised to operate.</p>",
+        )
+
+    def _show_developer(self) -> None:
+        self._show_information_dialog(
+            "About the developer",
+            "Built by Lawrence Phuka Chikapa",
+            "<p>Developer: <b>Lawrence Phuka Chikapa</b></p>"
+            '<p>GitHub: <a href="https://github.com/lawreay1">lawreay1</a></p>',
+        )
 
     def _show_error(self, message: str) -> None:
+        QApplication.beep()
         QMessageBox.warning(self, "PulseFlow", message)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.capture_timer.stop()
         self.capture_timeout_timer.stop()
         self.desktop_input.cancel_capture()
+        self.session_overlay.hide()
         self.stop_session()
         super().closeEvent(event)

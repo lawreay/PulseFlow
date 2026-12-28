@@ -22,7 +22,7 @@ class IntervalSchedule:
     minimum_seconds: int = 20
     maximum_seconds: int = 20
 
-    MINIMUM_ALLOWED_SECONDS = 10
+    MINIMUM_ALLOWED_SECONDS = 1
     MAXIMUM_ALLOWED_SECONDS = 120
 
     def __post_init__(self) -> None:
@@ -31,11 +31,11 @@ class IntervalSchedule:
         if not (
             self.MINIMUM_ALLOWED_SECONDS <= self.minimum_seconds <= self.MAXIMUM_ALLOWED_SECONDS
         ):
-            raise ValueError("Minimum interval must be between 10 and 120 seconds")
+            raise ValueError("Minimum interval must be between 1 and 120 seconds")
         if not (
             self.MINIMUM_ALLOWED_SECONDS <= self.maximum_seconds <= self.MAXIMUM_ALLOWED_SECONDS
         ):
-            raise ValueError("Maximum interval must be between 10 and 120 seconds")
+            raise ValueError("Maximum interval must be between 1 and 120 seconds")
         if self.minimum_seconds > self.maximum_seconds:
             raise ValueError("Minimum interval cannot exceed maximum interval")
         if self.mode is IntervalMode.FIXED and self.minimum_seconds != self.maximum_seconds:

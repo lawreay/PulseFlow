@@ -15,6 +15,7 @@ dependencies = [
     "pyautogui>=0.9.54",
     "pyperclip>=1.9",
     "pynput>=1.7.7",
+    "pywinauto>=0.6.9,<0.7",
 ]
 
 [project.optional-dependencies]

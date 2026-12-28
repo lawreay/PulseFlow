@@ -23,6 +23,18 @@ def test_fixed_interval_returns_the_configured_delay() -> None:
     assert [scheduler.next_delay_seconds() for _ in range(4)] == [25, 25, 25, 25]
 
 
+def test_one_second_interval_is_supported() -> None:
+    scheduler = IntervalScheduler(
+        IntervalSchedule(
+            mode=IntervalMode.FIXED,
+            minimum_seconds=1,
+            maximum_seconds=1,
+        )
+    )
+
+    assert scheduler.next_delay_seconds() == 1
+
+
 def test_random_interval_stays_within_inclusive_bounds() -> None:
     scheduler = IntervalScheduler(
         IntervalSchedule(
@@ -42,8 +54,8 @@ def test_random_interval_stays_within_inclusive_bounds() -> None:
 @pytest.mark.parametrize(
     ("minimum", "maximum", "mode", "message"),
     [
-        (9, 20, IntervalMode.RANDOM, "between 10 and 120"),
-        (10, 121, IntervalMode.RANDOM, "between 10 and 120"),
+        (0, 20, IntervalMode.RANDOM, "between 1 and 120"),
+        (1, 121, IntervalMode.RANDOM, "between 1 and 120"),
         (30, 20, IntervalMode.RANDOM, "cannot exceed"),
         (10, 20, IntervalMode.FIXED, "requires equal"),
     ],
