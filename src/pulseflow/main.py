@@ -7,6 +7,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication
 
+from pulseflow import __version__
 from pulseflow.app.container import build_application_services, default_data_directory
 from pulseflow.app.logging_config import configure_logging, install_exception_logging
 from pulseflow.ui.main_window import MainWindow
@@ -22,6 +23,7 @@ def main() -> int:
 
     app = QApplication(sys.argv)
     app.setApplicationName("PulseFlow")
+    app.setApplicationVersion(__version__)
     app.setOrganizationName("PulseFlow")
     app.setStyle("Fusion")
     services = build_application_services(data_directory)
