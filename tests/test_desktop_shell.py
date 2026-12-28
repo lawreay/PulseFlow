@@ -18,7 +18,10 @@ def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, q
     assert window.tabs.tabText(1) == "Message Library"
     assert window.tabs.tabText(2) == "Sequences"
     assert window.windowIcon().isNull() is False
-    assert window.findChild(QLabel, "brand-mark") is not None
+    brand_mark = window.findChild(QLabel, "brand-mark")
+    assert brand_mark is not None
+    assert brand_mark.pixmap() is not None
+    assert brand_mark.pixmap().isNull() is False
     list_styles = window.styleSheet()
     assert "QListWidget::item:selected" in list_styles
     assert "color: #17324d" in list_styles
