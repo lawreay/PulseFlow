@@ -29,6 +29,36 @@ class SessionOverlay(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
         self.setWindowFlag(Qt.WindowType.WindowDoesNotAcceptFocus, True)
         self.setMinimumWidth(340)
+        self.setStyleSheet(
+            """
+            QWidget { background: #18233f; color: #eff5ff; font-family: "Segoe UI"; }
+            QFrame#session-overlay, QFrame#session-bubble {
+                background: #18233f; border: 1px solid #32456d; border-radius: 14px;
+            }
+            QLabel#overlay-title { color: #ffffff; font-size: 15px; font-weight: 750; }
+            QLabel { color: #c3d0e6; }
+            QSpinBox {
+                min-height: 18px; background: #243456; color: #ffffff; border: 1px solid #49618e;
+                border-radius: 7px; padding: 6px 8px;
+            }
+            QSpinBox:focus { border: 2px solid #75e6da; padding: 5px 7px; }
+            QSlider::groove:horizontal { height: 6px; background: #3b4e73; border-radius: 3px; }
+            QSlider::handle:horizontal {
+                width: 16px; margin: -5px 0; background: #75e6da; border-radius: 8px;
+            }
+            QPushButton {
+                min-height: 18px; padding: 7px 10px; border-radius: 7px; font-weight: 700;
+            }
+            QPushButton#quiet-button {
+                background: #253657; color: #dce7f7; border: 1px solid #40577d;
+            }
+            QPushButton#quiet-button:hover { background: #31466f; }
+            QPushButton#danger-button {
+                background: #d9445f; color: white; border: 1px solid #d9445f;
+            }
+            QPushButton#danger-button:hover { background: #bf344e; }
+            """
+        )
 
         self._stack = QStackedLayout(self)
         self._stack.setContentsMargins(0, 0, 0, 0)
