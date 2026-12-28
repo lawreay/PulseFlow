@@ -55,8 +55,8 @@ jobs:
           } else {
             $env:APP_VERSION = (python -c "from pulseflow import __version__; print(__version__)").Trim()
           }
-          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\\ISCC.exe'
-          & $compiler "/DMyAppVersion=$env:APP_VERSION" "installer\\PulseFlow.iss"
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          & $compiler "/DMyAppVersion=$env:APP_VERSION" "installer\PulseFlow.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload installer for manual verification
