@@ -1,5 +1,9 @@
 # PulseFlow
 
+**Version 1.0.0 · First release**
+
+PulseFlow is developed by Lawrence Phuka Chikapa in Malawi. Learn more at [lawreay.github.io/portfolio](https://lawreay.github.io/portfolio/) or visit [GitHub](https://github.com/lawreay).
+
 PulseFlow is a Windows 10/11 desktop tool for sending reusable messages from a local category or saved sequence into desktop text inputs explicitly selected by the user.
 
 ## Core workflow
@@ -27,6 +31,14 @@ PulseFlow is a Windows 10/11 desktop tool for sending reusable messages from a l
 - No background startup, hidden service, inbound comment reading, or cloud telemetry.
 
 Use only on accounts and destinations you own or are authorised to operate. Respect each platform's rules and avoid repetitive or unsolicited posting. Desktop UI automation can be affected by browser layout changes, focus, permissions, and platform updates.
+
+## Privacy
+PulseFlow does not collect or transmit personal information or usage telemetry to the developer or to PulseFlow servers. The message library, settings, captured target details, and diagnostic logs remain stored locally on the user's device. Messages are entered into the desktop destination only when the user starts a session.
+
+See [Privacy & Data Handling](docs/PRIVACY.md) and [Terms of Use](docs/TERMS.txt).
+
+## Installation
+The Windows installer displays the Terms of Use before installation. The user must explicitly accept the terms to continue; declining or cancelling exits setup without installing PulseFlow.
 
 ## Technology
 - Python 3.11+
