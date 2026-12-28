@@ -1,0 +1,41 @@
+PULSEFLOW TERMS OF USE
+Version 1.0.0 - First Release
+Effective date: 28 December 2026
+
+PLEASE READ THESE TERMS BEFORE INSTALLING OR USING PULSEFLOW.
+
+1. ACCEPTANCE
+By selecting "I accept the agreement" in the PulseFlow installer, you confirm that you have read and agree to these Terms of Use. If you do not accept, cancel the installer. PulseFlow will not be installed. If you do not agree after installation, do not use the application and uninstall it.
+
+2. LICENCE AND OWNERSHIP
+PulseFlow is proprietary software developed by Lawrence Phuka Chikapa. Subject to these terms, you are granted a limited, non-exclusive, non-transferable licence to install and use the application for lawful purposes on devices you own or are authorised to use. All rights not expressly granted are reserved. You may not sell, sublicense, redistribute, or publish modified copies of PulseFlow without written permission, except where applicable law permits otherwise.
+
+3. AUTHORISED AND RESPONSIBLE USE
+You are responsible for the messages you create, import, schedule, and send, and for the accounts, applications, and destinations you operate. Use PulseFlow only with accounts and destinations you own or are expressly authorised to operate. You must comply with applicable laws, platform terms, rate limits, and community rules. Do not use PulseFlow for spam, harassment, fraud, unlawful activity, or unsolicited bulk messaging. You are responsible for obtaining any required permissions and consent.
+
+4. THIRD-PARTY SERVICES AND AUTOMATION
+PulseFlow interacts with desktop input fields selected by you. Third-party applications and platforms are not affiliated with or endorsed by the developer. Their interfaces, policies, and automation restrictions may change. You must verify the destination and content before starting a session and stop use if the activity is not permitted. The developer is not responsible for third-party account restrictions, content moderation, or service changes.
+
+5. PRIVACY AND LOCAL DATA
+PulseFlow does not collect or transmit personal information or usage telemetry to the developer or to PulseFlow servers. Message categories, message content, sequences, settings, captured target details, and diagnostic logs are stored locally on your device. When you start a session, PulseFlow enters the messages you selected into the desktop destination you selected. That user-directed action is handled by the destination application under its own terms and privacy policy. You are responsible for securing your device and local files. See docs/PRIVACY.md for further details.
+
+6. NO WARRANTY
+PulseFlow is provided "as is" and "as available", without warranties of any kind, to the fullest extent permitted by applicable law. The developer does not guarantee uninterrupted operation, compatibility with every application, error-free automation, or that third-party platforms will permit a particular use.
+
+7. LIMITATION OF LIABILITY
+To the fullest extent permitted by applicable law, the developer will not be liable for indirect, incidental, special, consequential, or punitive damages, loss of data, lost profits, account restrictions, or third-party service consequences arising from use of or inability to use PulseFlow. Nothing in these terms excludes liability that cannot legally be excluded.
+
+8. UPDATES AND SUPPORT
+Updates may be published through the official PulseFlow source repository. Support and contact information is provided through the developer website and the contact details published with the release. The developer is not required to provide updates or support unless separately agreed.
+
+9. TERMINATION
+This licence ends if you materially breach these terms. You may end it at any time by stopping use and uninstalling PulseFlow. Uninstalling the application does not necessarily remove user data stored separately in your local application data folder; manage those files yourself if you want them deleted.
+
+10. CHANGES
+These terms may be updated for future versions. The version presented by an installer applies to that installation. A future installer may require acceptance of revised terms.
+
+DEVELOPER
+Lawrence Phuka Chikapa
+Malawi
+Website: https://lawreay.github.io/portfolio/
+GitHub: https://github.com/lawreay
