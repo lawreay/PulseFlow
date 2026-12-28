@@ -6,7 +6,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 import pulseflow.adapters.desktop_input as desktop_input
-from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
+from pulseflow.adapters.desktop_input import CapturedTarget, UIAutomationTarget, WindowsDesktopInput
 
 
 class FakeUser32:
@@ -140,6 +140,41 @@ def test_send_attaches_input_queues_when_switching_from_another_target(monkeypat
     assert ("attach", 1, 8, False) in user32.calls
 
 
+def test_send_accepts_a_target_whose_window_title_has_changed(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    install_input_stubs(monkeypatch, user32, calls)
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_title",
+        staticmethod(lambda _handle: "Target browser — updated title"),
+    )
+
+    WindowsDesktopInput().send_text(target(), "Hello")
+
+    assert ("press", "enter") in calls
+
+
+def test_send_checks_captured_uia_target_when_available(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    install_input_stubs(monkeypatch, user32, calls)
+    semantic_target = UIAutomationTarget("reply", "Edit", "Chrome_RenderWidgetHostHWND", "")
+    available: list[tuple[int, UIAutomationTarget | None]] = []
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_uia_target_is_available",
+        staticmethod(lambda handle, value: available.append((handle, value)) or True),
+    )
+
+    WindowsDesktopInput().send_text(
+        CapturedTarget(500, 700, 42, "Target browser", (0, 0, 1200, 800), 0, semantic_target),
+        "Hello",
+    )
+
+    assert available == [(42, semantic_target)]
+
+
 def test_send_aborts_without_clicking_if_target_cannot_be_activated(monkeypatch) -> None:
     calls: list[tuple[object, ...]] = []
     user32 = FakeUser32(activation_succeeds=False)
@@ -195,6 +230,11 @@ def test_capture_stores_window_bounds_and_normalizes_empty_title(monkeypatch) ->
         "_window_bounds",
         staticmethod(lambda _h: (1, 2, 900, 700)),
     )
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_capture_uia_target",
+        staticmethod(lambda _handle, _x, _y: None),
+    )
 
     adapter = WindowsDesktopInput()
     adapter.begin_capture()
@@ -210,6 +250,61 @@ def test_capture_stores_window_bounds_and_normalizes_empty_title(monkeypatch) ->
         "(untitled window)",
         (1, 2, 900, 700),
     )
+
+
+def test_capture_records_available_uia_target(monkeypatch) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeListener:
+        def __init__(self, *, on_click) -> None:
+            captured["callback"] = on_click
+
+        def start(self) -> None:
+            pass
+
+        def stop(self) -> None:
+            pass
+
+    class ImmediateTimer:
+        def __init__(self, _delay, callback) -> None:
+            self.callback = callback
+
+        def start(self) -> None:
+            self.callback()
+
+    fake_mouse = SimpleNamespace(Button=SimpleNamespace(left="left"), Listener=FakeListener)
+    semantic_target = UIAutomationTarget("reply", "Edit", "Editor", "Comment")
+    monkeypatch.setitem(sys.modules, "pynput", SimpleNamespace(mouse=fake_mouse))
+    monkeypatch.setattr(desktop_input.os, "name", "nt")
+    monkeypatch.setattr(desktop_input, "Timer", ImmediateTimer)
+    monkeypatch.setattr(
+        desktop_input.ctypes,
+        "windll",
+        SimpleNamespace(
+            user32=SimpleNamespace(
+                GetForegroundWindow=lambda: 42,
+                GetWindowThreadProcessId=lambda _handle, _pid: 1,
+            ),
+        ),
+        raising=False,
+    )
+    monkeypatch.setattr(WindowsDesktopInput, "_window_title", staticmethod(lambda _h: "Target"))
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_bounds",
+        staticmethod(lambda _h: (1, 2, 900, 700)),
+    )
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_capture_uia_target",
+        staticmethod(lambda _handle, _x, _y: semantic_target),
+    )
+
+    adapter = WindowsDesktopInput()
+    adapter.begin_capture()
+    captured["callback"](500, 650, "left", True)
+
+    assert adapter.poll_captured_target().ui_automation == semantic_target
 
 
 def test_send_rejects_secondary_monitor_target_before_click(monkeypatch) -> None:

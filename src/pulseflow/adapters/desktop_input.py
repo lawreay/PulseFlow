@@ -26,6 +26,16 @@ class _Rect(ctypes.Structure):
 
 
 @dataclass(frozen=True, slots=True)
+class UIAutomationTarget:
+    """Stable semantic details for a captured editable Windows control."""
+
+    automation_id: str
+    control_type: str
+    class_name: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
 class CapturedTarget:
     """The selected input point and its owning top-level Windows window."""
 
@@ -35,12 +45,15 @@ class CapturedTarget:
     window_title: str
     window_bounds: tuple[int, int, int, int]
     process_id: int = 0
+    ui_automation: UIAutomationTarget | None = None
 
 
 class WindowsDesktopInput:
     """Capture one deliberate mouse click and send text to that same window."""
 
     INPUT_SETTLE_SECONDS = 0.05
+    ACTIVATION_ATTEMPTS = 3
+    ACTIVATION_TIMEOUT_SECONDS = 0.75
 
     def __init__(self) -> None:
         self._captured: queue.Queue[CapturedTarget] = queue.Queue(maxsize=1)
@@ -148,6 +161,71 @@ class WindowsDesktopInput:
             raise RuntimeError("Could not map the target client area to screen coordinates")
         return top_left.x, top_left.y, bottom_right.x, bottom_right.y
 
+    @staticmethod
+    def _capture_uia_target(handle: int, x: int, y: int) -> UIAutomationTarget | None:
+        """Capture semantic control details when the target exposes UI Automation.
+
+        Not every application exposes useful Windows UI Automation details. A
+        missing or inaccessible UIA target is therefore non-fatal and retains
+        the existing verified foreground-send path.
+        """
+        try:
+            from pywinauto import Desktop
+
+            control = Desktop(backend="uia").from_point(x, y)
+            if int(control.top_level_parent().handle) != handle:
+                return None
+            info = control.element_info
+            return UIAutomationTarget(
+                str(info.automation_id or ""),
+                str(info.control_type or ""),
+                str(info.class_name or ""),
+                str(info.name or ""),
+            )
+        except Exception:
+            return None
+
+    @staticmethod
+    def _uia_target_is_available(handle: int, target: UIAutomationTarget | None) -> bool:
+        """Return whether the captured semantic control still resolves in its window."""
+        if target is None:
+            return False
+        try:
+            from pywinauto import Desktop
+
+            criteria = {"control_type": target.control_type} if target.control_type else {}
+            controls = Desktop(backend="uia").window(handle=handle).descendants(**criteria)
+            matches = [
+                control
+                for control in controls
+                if (
+                    not target.automation_id
+                    or str(control.element_info.automation_id or "") == target.automation_id
+                )
+                and (
+                    not target.class_name
+                    or str(control.element_info.class_name or "") == target.class_name
+                )
+                and (not target.name or str(control.element_info.name or "") == target.name)
+            ]
+            return len(matches) == 1
+        except Exception:
+            return False
+
+    def _activate_and_wait(self, user32: Any, handle: int) -> None:
+        """Retry foreground activation before declaring the target unavailable."""
+        for _ in range(self.ACTIVATION_ATTEMPTS):
+            self._activate_window(user32, handle)
+            deadline = time.monotonic() + self.ACTIVATION_TIMEOUT_SECONDS
+            while time.monotonic() < deadline:
+                if int(user32.GetForegroundWindow() or 0) == handle:
+                    return
+                time.sleep(0.05)
+        raise RuntimeError(
+            "Could not bring the target above PulseFlow. "
+            "PulseFlow has paused safely; return to the target and resume the session."
+        )
+
     def begin_capture(self) -> None:
         """Listen for the next left click outside PulseFlow."""
         if os.name != "nt":
@@ -178,6 +256,7 @@ class WindowsDesktopInput:
                         self._window_title(handle) or "(untitled window)",
                         self._window_bounds(handle),
                         int(process_id.value),
+                        self._capture_uia_target(handle, int(x), int(y)),
                     )
                     self._captured.put_nowait(target)
                 except queue.Full:
@@ -239,19 +318,17 @@ class WindowsDesktopInput:
             if user32.IsIconic(handle):
                 raise RuntimeError("Could not restore the minimised target window")
 
+        # Check the control semantically where UI Automation is available.
+        # It is advisory for now: generic Windows UIA has no safe universal
+        # equivalent of a site's or application's "send" action. The
+        # foreground fallback below is still required to submit reliably.
+        self._uia_target_is_available(handle, target.ui_automation)
+
         # Explicitly raise the target above PulseFlow and wait for activation.
-        self._activate_window(user32, handle)
-        activation_deadline = time.monotonic() + 1.5
-        while int(user32.GetForegroundWindow() or 0) != handle:
-            if time.monotonic() >= activation_deadline:
-                raise RuntimeError(
-                    "Could not bring the target above PulseFlow. "
-                    "Move PulseFlow aside and verify the target window is available."
-                )
-            time.sleep(0.05)
+        self._activate_and_wait(user32, handle)
 
         active_handle = int(user32.GetForegroundWindow() or 0)
-        if active_handle != handle or self._window_title(active_handle) != target.window_title:
+        if active_handle != handle:
             raise RuntimeError(
                 "The captured application is no longer the active target. "
                 "Capture the input box again."
@@ -291,7 +368,7 @@ class WindowsDesktopInput:
         pyautogui.click(current_x, current_y)
         pyautogui.sleep(self.INPUT_SETTLE_SECONDS)
         active_handle = int(user32.GetForegroundWindow() or 0)
-        if active_handle != handle or self._window_title(active_handle) != target.window_title:
+        if active_handle != handle:
             raise RuntimeError(
                 "The captured application is no longer the active target. "
                 "Capture the input box again."

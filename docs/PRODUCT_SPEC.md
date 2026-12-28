@@ -52,7 +52,8 @@ PulseFlow is a Windows desktop application that sends reusable messages from a l
 - Record each click coordinate and owning top-level Windows window.
 - Use targets in capture order, rotating one message at a time.
 - Reject duplicate captures of the exact same window/input point.
-- Before sending, verify the captured external window still exists and matches its recorded process and title; restore it if minimised, raise it above PulseFlow, and verify it is foreground before interacting.
+- Before sending, verify the captured external window still exists and matches its recorded process; restore it if minimised, retry raising it above PulseFlow, and verify it is foreground before interacting. A changed window title alone must not invalidate the target.
+- Where available, capture and recheck the input's Windows UI Automation identity. This is semantic validation only until an application-specific submit action is available; generic desktop automation must not guess how to post or send a message in the background.
 - Recalculate the captured point from its relative position in the original window bounds when the window moves or resizes. Reject invalid geometry or points outside the supported primary monitor.
 - Activate the expected window before clicking and verify focus again before pasting and submitting.
 - If any target verification fails, stop the session without silently skipping to another target.
