@@ -25,6 +25,10 @@ def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, q
     assert window.width() == MainWindow.COMPACT_WIDTH
     assert window.height() == MainWindow.COMPACT_HEIGHT
     assert window.maximumSize() == window.minimumSize()
+    assert "QListView::item:selected" in window.source_mode_combo.view().styleSheet()
+    assert "background: #ffffff" in window.source_mode_combo.view().styleSheet()
+    assert window.source_mode_combo.maxVisibleItems() == 2
+    assert window.category_combo.maxVisibleItems() == window.category_combo.count()
 
     window.close()
 

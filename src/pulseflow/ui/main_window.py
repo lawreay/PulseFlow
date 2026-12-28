@@ -47,6 +47,28 @@ class MainWindow(QMainWindow):
     MAXIMUM_SESSION_MESSAGES = 30
     COMPACT_WIDTH = 860
     COMPACT_HEIGHT = 700
+    DROPDOWN_VIEW_STYLESHEET = """
+        QListView {
+            background: #ffffff;
+            color: #182033;
+            border: 1px solid #aebbd0;
+            border-radius: 6px;
+            outline: 0;
+            padding: 4px;
+        }
+        QListView::item {
+            min-height: 28px;
+            padding: 4px 8px;
+            background: #ffffff;
+            color: #182033;
+            border-radius: 5px;
+        }
+        QListView::item:hover { background: #eff2fb; color: #182033; }
+        QListView::item:selected { background: #4f46e5; color: #ffffff; }
+        QScrollBar:vertical { width: 8px; background: #ffffff; margin: 4px 2px; }
+        QScrollBar::handle:vertical { min-height: 24px; background: #b7c2d4; border-radius: 4px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+    """
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -155,6 +177,7 @@ class MainWindow(QMainWindow):
         self.source_mode_combo = QComboBox()
         self.source_mode_combo.addItem("Random category", "category")
         self.source_mode_combo.addItem("Saved sequence", "sequence")
+        self._configure_dropdown(self.source_mode_combo)
         self.source_mode_combo.setAccessibleName("Message source mode")
         source_label.setBuddy(self.source_mode_combo)
         self.source_mode_combo.currentIndexChanged.connect(self._on_source_mode_changed)
@@ -164,6 +187,7 @@ class MainWindow(QMainWindow):
         self.category_label = QLabel("Message category")
         self.category_label.setObjectName("field-label")
         self.category_combo = QComboBox()
+        self._configure_dropdown(self.category_combo)
         self.category_combo.setAccessibleName("Message category")
         self.category_label.setBuddy(self.category_combo)
         self.category_combo.setMinimumHeight(38)
@@ -173,6 +197,7 @@ class MainWindow(QMainWindow):
         self.sequence_label = QLabel("Saved sequence")
         self.sequence_label.setObjectName("field-label")
         self.sequence_combo = QComboBox()
+        self._configure_dropdown(self.sequence_combo)
         self.sequence_combo.setAccessibleName("Saved message sequence")
         self.sequence_label.setBuddy(self.sequence_combo)
         self.sequence_combo.setMinimumHeight(38)
@@ -239,6 +264,7 @@ class MainWindow(QMainWindow):
         self.interval_mode_combo = QComboBox()
         self.interval_mode_combo.addItem("Fixed", IntervalMode.FIXED.value)
         self.interval_mode_combo.addItem("Random range", IntervalMode.RANDOM.value)
+        self._configure_dropdown(self.interval_mode_combo)
         self.interval_mode_combo.setAccessibleName("Message interval mode")
         interval_mode_label.setBuddy(self.interval_mode_combo)
         self.interval_mode_combo.currentIndexChanged.connect(self._on_interval_mode_changed)
@@ -476,6 +502,23 @@ class MainWindow(QMainWindow):
             index = self.category_combo.findData(selected_id)
             if index >= 0:
                 self.category_combo.setCurrentIndex(index)
+        self._update_dropdown_visible_items(self.category_combo)
+
+    def _configure_dropdown(self, combo: QComboBox) -> None:
+        """Keep popup options readable instead of inheriting platform dark list styles."""
+        combo.view().setStyleSheet(self.DROPDOWN_VIEW_STYLESHEET)
+        combo.model().rowsInserted.connect(
+            lambda *_args, target=combo: self._update_dropdown_visible_items(target)
+        )
+        combo.model().rowsRemoved.connect(
+            lambda *_args, target=combo: self._update_dropdown_visible_items(target)
+        )
+        self._update_dropdown_visible_items(combo)
+
+    @staticmethod
+    def _update_dropdown_visible_items(combo: QComboBox) -> None:
+        """Avoid a platform popup frame reserving empty dark rows below choices."""
+        combo.setMaxVisibleItems(max(1, min(combo.count(), 8)))
 
     def refresh_sequences(self, selected_sequence_id: int | None = None) -> None:
         """Refresh the saved-sequence selector while preserving its selection."""
@@ -493,6 +536,7 @@ class MainWindow(QMainWindow):
             index = self.sequence_combo.findData(selected_id)
             if index >= 0:
                 self.sequence_combo.setCurrentIndex(index)
+        self._update_dropdown_visible_items(self.sequence_combo)
         self.sequence_hint_label.setVisible(
             self.source_mode_combo.currentData() == "sequence" and self.sequence_combo.count() == 0
         )
