@@ -276,3 +276,25 @@ def test_non_windows_platform_skips_windows_taskbar_identity(monkeypatch) -> Non
     monkeypatch.setattr(sys, "platform", "linux")
 
     set_windows_taskbar_identity()
+
+
+def test_about_privacy_and_developer_dialogs_show_first_release_and_local_data_policy(
+    tmp_path, qapp, monkeypatch
+) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    shown: list[tuple[str, str, str]] = []
+    monkeypatch.setattr(window, "_show_information_dialog", lambda *args: shown.append(args))
+
+    window._show_about()
+    window._show_privacy_policy()
+    window._show_developer()
+
+    assert "Version 1.0.0" in shown[0][2]
+    assert "First release" in shown[0][2]
+    assert "does not send personal" in shown[1][2]
+    assert "diagnostic logs" in shown[1][2]
+    assert "Lawrence Phuka Chikapa" in shown[2][2]
+    assert "Malawi" in shown[2][2]
+    assert "https://lawreay.github.io/portfolio/" in shown[2][2]
+    assert "https://github.com/lawreay" in shown[2][2]
+    window.close()
