@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import ctypes
+import sys
+from types import SimpleNamespace
+
 import pytest
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
 
 from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
 from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule, IntervalScheduler
+from pulseflow.main import set_windows_taskbar_identity
 from pulseflow.ui.main_window import MainWindow
 
 
@@ -252,3 +257,22 @@ def test_error_dialog_plays_system_beep(tmp_path, qapp, monkeypatch) -> None:
     assert len(warnings) == 1
     assert warnings[0][2] == "Target activation failed"
     window.close()
+
+
+def test_windows_taskbar_uses_stable_pulseflow_app_identity(monkeypatch) -> None:
+    calls: list[str] = []
+    shell32 = SimpleNamespace(
+        SetCurrentProcessExplicitAppUserModelID=lambda app_id: calls.append(app_id)
+    )
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(shell32=shell32), raising=False)
+
+    set_windows_taskbar_identity()
+
+    assert calls == ["Lawreay.PulseFlow"]
+
+
+def test_non_windows_platform_skips_windows_taskbar_identity(monkeypatch) -> None:
+    monkeypatch.setattr(sys, "platform", "linux")
+
+    set_windows_taskbar_identity()
