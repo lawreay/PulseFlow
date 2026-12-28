@@ -49,6 +49,7 @@ Use only on accounts and destinations you own or are authorised to operate. Resp
 - Roadmap: docs/ROADMAP.md
 - Accessibility audit: docs/ACCESSIBILITY_AUDIT.md
 - Development guide: CONTRIBUTING.md
+- Privacy & policy: docs/PRIVACY.md
 
 ## Data compatibility
 Fresh installations create the current library, app-settings, sequence, and sequence-step tables. Existing PulseFlow databases are upgraded in place; legacy scenario, milestone, and simulator tables are left untouched so the refactor does not destroy previously stored data. The current application no longer exposes or uses those legacy features.

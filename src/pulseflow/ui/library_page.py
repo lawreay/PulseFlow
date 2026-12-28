@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
+    QStyle,
     QVBoxLayout,
     QWidget,
 )
@@ -234,6 +235,9 @@ class LibraryPage(QWidget):
         self.add_category_button = QPushButton("Add")
         self.add_category_button.setAccessibleName("Add message category")
         self.add_category_button.setObjectName("primary-button")
+        self.add_category_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder)
+        )
         self.add_category_button.clicked.connect(self._prompt_add_category)
         self.rename_category_button = QPushButton("Rename")
         self.rename_category_button.setAccessibleName("Rename selected category")
@@ -251,6 +255,9 @@ class LibraryPage(QWidget):
         self.delete_category_button = QPushButton("Delete")
         self.delete_category_button.setAccessibleName("Delete selected category")
         self.delete_category_button.setObjectName("danger-outline-button")
+        self.delete_category_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+        )
         self.delete_category_button.clicked.connect(self._delete_category)
         category_actions.addWidget(self.clean_category_button)
         category_actions.addWidget(self.delete_category_button)
@@ -277,10 +284,12 @@ class LibraryPage(QWidget):
         self.import_button = QPushButton("Import TXT / CSV")
         self.import_button.setAccessibleName("Import messages from TXT or CSV")
         self.import_button.setObjectName("quiet-button")
+        self.import_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowDown))
         self.import_button.clicked.connect(self._prompt_import)
         self.export_button = QPushButton("Export TXT / CSV")
         self.export_button.setAccessibleName("Export selected category as TXT or CSV")
         self.export_button.setObjectName("quiet-button")
+        self.export_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_ArrowUp))
         self.export_button.clicked.connect(self._prompt_export)
         import_row.addWidget(self.import_button)
         import_row.addWidget(self.export_button)
@@ -308,6 +317,9 @@ class LibraryPage(QWidget):
         self.add_message_button = QPushButton("Add message")
         self.add_message_button.setAccessibleName("Add message to selected category")
         self.add_message_button.setObjectName("primary-button")
+        self.add_message_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder)
+        )
         self.add_message_button.clicked.connect(self._prompt_add_message)
         self.edit_message_button = QPushButton("Edit")
         self.edit_message_button.setAccessibleName("Edit selected message")
@@ -316,6 +328,9 @@ class LibraryPage(QWidget):
         self.delete_message_button = QPushButton("Remove")
         self.delete_message_button.setAccessibleName("Delete selected message")
         self.delete_message_button.setObjectName("danger-outline-button")
+        self.delete_message_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+        )
         self.delete_message_button.clicked.connect(self._delete_message)
         message_buttons.addWidget(self.add_message_button)
         message_buttons.addWidget(self.edit_message_button)

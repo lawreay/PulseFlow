@@ -7,16 +7,22 @@ from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFrame,
     QHBoxLayout,
     QLabel,
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPushButton,
     QSpinBox,
+    QStyle,
     QTabWidget,
+    QTextBrowser,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -39,6 +45,8 @@ class MainWindow(QMainWindow):
 
     MINIMUM_INTERVAL_SECONDS = 1
     MAXIMUM_SESSION_MESSAGES = 30
+    COMPACT_WIDTH = 860
+    COMPACT_HEIGHT = 700
 
     def __init__(self, services: ApplicationServices) -> None:
         super().__init__()
@@ -52,9 +60,9 @@ class MainWindow(QMainWindow):
         self.session_overlay.emergency_stop_requested.connect(self.stop_session)
         self.session_overlay.delay_changed.connect(self._set_live_delay)
         self.setWindowTitle("PulseFlow")
-        self.setMinimumSize(900, 640)
-        self.resize(1120, 760)
+        self.setWindowFlag(Qt.WindowType.WindowMaximizeButtonHint, False)
         self._build_ui()
+        self.setFixedSize(self.COMPACT_WIDTH, self.COMPACT_HEIGHT)
 
         self.capture_timer = QTimer(self)
         self.capture_timer.setInterval(100)
@@ -75,16 +83,17 @@ class MainWindow(QMainWindow):
         root = QWidget()
         root.setObjectName("app-root")
         layout = QVBoxLayout(root)
-        layout.setContentsMargins(24, 20, 24, 24)
-        layout.setSpacing(16)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(10)
 
         header_surface = QFrame()
         header_surface.setObjectName("app-header")
         header = QHBoxLayout(header_surface)
-        header.setContentsMargins(20, 16, 20, 16)
-        header.setSpacing(12)
+        header.setContentsMargins(14, 12, 14, 12)
+        header.setSpacing(10)
         brand_mark = QLabel("PF")
         brand_mark.setObjectName("brand-mark")
+        brand_mark.setAccessibleName("PulseFlow logo")
         brand_mark.setAlignment(Qt.AlignmentFlag.AlignCenter)
         header.addWidget(brand_mark)
         brand = QLabel("PulseFlow")
@@ -101,20 +110,33 @@ class MainWindow(QMainWindow):
         self.session_status.setObjectName("session-status")
         self.session_status.setAccessibleName("Session status")
         header.addWidget(self.session_status)
+        self.info_menu_button = QToolButton()
+        self.info_menu_button.setObjectName("header-menu")
+        self.info_menu_button.setText("•••")
+        self.info_menu_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self.info_menu_button.setAccessibleName("PulseFlow information and policies")
+        self.info_menu_button.setToolTip("About, privacy, and developer information")
+        self.info_menu_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        info_menu = QMenu(self.info_menu_button)
+        info_menu.addAction("About PulseFlow", self._show_about)
+        info_menu.addAction("Privacy & policy", self._show_privacy_policy)
+        info_menu.addAction("About the developer", self._show_developer)
+        self.info_menu_button.setMenu(info_menu)
+        header.addWidget(self.info_menu_button)
         layout.addWidget(header_surface)
 
         self.tabs = QTabWidget()
         self.tabs.setAccessibleName("PulseFlow sections")
         self.live_page = QWidget()
         live_layout = QVBoxLayout(self.live_page)
-        live_layout.setContentsMargins(4, 12, 4, 4)
-        live_layout.setSpacing(16)
+        live_layout.setContentsMargins(2, 8, 2, 2)
+        live_layout.setSpacing(8)
 
         panel = QFrame()
         panel.setObjectName("panel")
         panel_layout = QVBoxLayout(panel)
-        panel_layout.setContentsMargins(24, 22, 24, 22)
-        panel_layout.setSpacing(14)
+        panel_layout.setContentsMargins(18, 16, 18, 16)
+        panel_layout.setSpacing(9)
 
         eyebrow = QLabel("LIVE SESSION")
         eyebrow.setObjectName("eyebrow")
@@ -173,6 +195,9 @@ class MainWindow(QMainWindow):
         self.capture_target_button.setAccessibleName("Add target comment input box")
         target_label.setBuddy(self.capture_target_button)
         self.capture_target_button.clicked.connect(self._begin_target_capture)
+        self.capture_target_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogNewFolder)
+        )
         target_header.addWidget(self.capture_target_button)
         panel_layout.addLayout(target_header)
 
@@ -199,6 +224,9 @@ class MainWindow(QMainWindow):
         self.remove_target_button.setObjectName("danger-outline-button")
         self.remove_target_button.setAccessibleName("Remove selected target input")
         self.remove_target_button.clicked.connect(self._remove_selected_target)
+        self.remove_target_button.setIcon(
+            self.style().standardIcon(QStyle.StandardPixmap.SP_TrashIcon)
+        )
         target_list_row.addWidget(self.target_list, 1)
         target_list_row.addWidget(self.remove_target_button)
         panel_layout.addLayout(target_list_row)
@@ -279,11 +307,13 @@ class MainWindow(QMainWindow):
         self.start_button.setObjectName("primary-button")
         self.start_button.setAccessibleName("Start message session")
         self.start_button.clicked.connect(self.start_session)
+        self.start_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay))
         self.stop_button = QPushButton("Stop")
         self.stop_button.setObjectName("danger-button")
         self.stop_button.setAccessibleName("Stop live message session")
         self.stop_button.setEnabled(False)
         self.stop_button.clicked.connect(self.stop_session)
+        self.stop_button.setIcon(self.style().standardIcon(QStyle.StandardPixmap.SP_MediaStop))
         actions.addWidget(self.start_button)
         actions.addWidget(self.stop_button)
         actions.addStretch(1)
@@ -294,7 +324,6 @@ class MainWindow(QMainWindow):
         self.activity_label.setAccessibleName("Messages sent in current session")
         panel_layout.addWidget(self.activity_label)
         live_layout.addWidget(panel)
-        live_layout.addStretch(1)
 
         self.library_page = LibraryPage(self.services)
         self.sequence_page = SequencePage(self.services)
@@ -303,6 +332,11 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.live_page, "Live Session")
         self.tabs.addTab(self.library_page, "Message Library")
         self.tabs.addTab(self.sequence_page, "Sequences")
+        self.tabs.setTabIcon(0, self.style().standardIcon(QStyle.StandardPixmap.SP_MediaPlay))
+        self.tabs.setTabIcon(1, self.style().standardIcon(QStyle.StandardPixmap.SP_DirIcon))
+        self.tabs.setTabIcon(
+            2, self.style().standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView)
+        )
         layout.addWidget(self.tabs, 1)
         self._on_source_mode_changed()
 
@@ -318,11 +352,11 @@ class MainWindow(QMainWindow):
                 border-radius: 16px;
             }
             QLabel#brand-mark {
-                min-width: 42px; max-width: 42px; min-height: 42px; max-height: 42px;
-                background: #75e6da; color: #10213d; border-radius: 13px;
+                min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px;
+                background: #75e6da; color: #10213d; border-radius: 12px;
                 font-size: 15px; font-weight: 800; letter-spacing: 1px;
             }
-            QLabel#brand { color: #ffffff; font-size: 25px; font-weight: 750; }
+            QLabel#brand { color: #ffffff; font-size: 22px; font-weight: 750; }
             QLabel#brand-subtitle {
                 color: #a9b8d4; font-size: 10px; font-weight: 650; letter-spacing: 1px;
             }
@@ -337,6 +371,14 @@ class MainWindow(QMainWindow):
                 background: #e8eefb; color: #38517d; border: 1px solid #d7e1f4;
                 border-radius: 12px; padding: 7px 11px; font-weight: 700;
             }
+            QToolButton#header-menu {
+                min-width: 30px; min-height: 30px; background: #26375a; border: 1px solid #40557d;
+                border-radius: 9px;
+            }
+            QToolButton#header-menu:hover { background: #334970; }
+            QMenu { background: #ffffff; color: #182033; border: 1px solid #d8dfeb; padding: 5px; }
+            QMenu::item { padding: 8px 24px 8px 12px; border-radius: 6px; }
+            QMenu::item:selected { background: #e8e7ff; color: #302e75; }
             QFrame#panel {
                 background: #ffffff; border: 1px solid #e3e8f1; border-radius: 14px;
             }
@@ -389,7 +431,7 @@ class MainWindow(QMainWindow):
                 top: -1px; border: 1px solid #e2e7f0; background: #ffffff; border-radius: 12px;
             }
             QTabBar::tab {
-                min-width: 122px; padding: 10px 16px; margin-right: 4px; background: #e9edf5;
+                min-width: 110px; padding: 8px 12px; margin-right: 3px; background: #e9edf5;
                 color: #68748b; border: 1px solid transparent; border-top-left-radius: 9px;
                 border-top-right-radius: 9px;
                 font-weight: 650;
@@ -764,6 +806,56 @@ class MainWindow(QMainWindow):
             self.showNormal()
             self.raise_()
             self.activateWindow()
+
+    def _show_information_dialog(self, title: str, heading: str, body: str) -> None:
+        """Show compact local product information without leaving the app."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle(title)
+        dialog.setModal(True)
+        dialog.setFixedWidth(460)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(22, 20, 22, 18)
+        layout.setSpacing(10)
+        title_label = QLabel(heading)
+        title_label.setObjectName("dialog-title")
+        layout.addWidget(title_label)
+        content = QTextBrowser()
+        content.setOpenExternalLinks(True)
+        content.setFrameShape(QTextBrowser.Shape.NoFrame)
+        content.setHtml(body)
+        content.setMinimumHeight(150)
+        layout.addWidget(content)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
+
+    def _show_about(self) -> None:
+        self._show_information_dialog(
+            "About PulseFlow",
+            "PulseFlow",
+            "<p>A local-first desktop tool for deliberate, reusable message workflows.</p>"
+            "<p>Messages, target details, and session configuration stay on this device.</p>",
+        )
+
+    def _show_privacy_policy(self) -> None:
+        self._show_information_dialog(
+            "Privacy & policy",
+            "Privacy & policy",
+            "<p><b>Local by design.</b> PulseFlow stores its message library and settings "
+            "locally. It does not collect passwords, cookies, access tokens, telemetry, "
+            "or incoming messages.</p><p>Use the app only with accounts and destinations "
+            "you own or are authorised to operate.</p>",
+        )
+
+    def _show_developer(self) -> None:
+        self._show_information_dialog(
+            "About the developer",
+            "Built by Lawrence Phuka Chikapa",
+            "<p>Developer: <b>Lawrence Phuka Chikapa</b></p>"
+            '<p>GitHub: <a href="https://github.com/lawreay1">lawreay1</a></p>',
+        )
 
     def _show_error(self, message: str) -> None:
         QApplication.beep()

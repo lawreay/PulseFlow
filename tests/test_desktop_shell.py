@@ -22,6 +22,9 @@ def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, q
     assert window.stop_button.isEnabled() is False
     assert window.delay_spin.minimum() == 1
     assert window.limit_spin.maximum() == 30
+    assert window.width() == MainWindow.COMPACT_WIDTH
+    assert window.height() == MainWindow.COMPACT_HEIGHT
+    assert window.maximumSize() == window.minimumSize()
 
     window.close()
 
@@ -62,6 +65,12 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     assert window.delay_spin.accessibleName() == "Fixed delay between messages in seconds"
     assert window.interval_mode_combo.accessibleName() == "Message interval mode"
     assert window.limit_spin.accessibleName() == "Maximum messages per session"
+    assert window.info_menu_button.accessibleName() == "PulseFlow information and policies"
+    assert [action.text() for action in window.info_menu_button.menu().actions()] == [
+        "About PulseFlow",
+        "Privacy & policy",
+        "About the developer",
+    ]
     assert window.session_overlay.stop_button.accessibleName() == "Emergency stop live session"
     assert window.session_overlay.delay_spin.minimum() == 1
     assert "*:focus" in window.styleSheet()
