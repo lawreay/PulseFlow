@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import pytest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
 
 from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
@@ -17,6 +17,15 @@ def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, q
     assert window.tabs.tabText(0) == "Live Session"
     assert window.tabs.tabText(1) == "Message Library"
     assert window.tabs.tabText(2) == "Sequences"
+    assert window.windowIcon().isNull() is False
+    brand_mark = window.findChild(QLabel, "brand-mark")
+    assert brand_mark is not None
+    assert brand_mark.pixmap() is not None
+    assert brand_mark.pixmap().isNull() is False
+    list_styles = window.styleSheet()
+    assert "QListWidget::item:selected" in list_styles
+    assert "color: #17324d" in list_styles
+    assert "selection-color: #17324d" in list_styles
     assert window.category_combo.count() == 5
     assert window.targets == []
     assert window.stop_button.isEnabled() is False
