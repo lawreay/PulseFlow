@@ -103,10 +103,12 @@ def test_send_activates_target_before_clicking_and_pasting(monkeypatch) -> None:
 
     assert calls == [
         ("click", 500, 700),
+        ("sleep", 0.05),
         ("copy", "Hello 👋"),
         ("hotkey", "ctrl", "v"),
         ("press", "enter"),
     ]
+    assert sys.modules["pyautogui"].PAUSE == 0
     assert user32.calls == [
         ("attach", 1, 2, True),
         ("attach", 1, 3, True),
@@ -240,6 +242,22 @@ def test_send_recalculates_input_point_when_window_moves_and_resizes(monkeypatch
     WindowsDesktopInput().send_text(target(), "Hello")
 
     assert ("click", 475, 575) in calls
+
+
+def test_send_keeps_remapped_point_inside_resized_client_area(monkeypatch) -> None:
+    calls: list[tuple[object, ...]] = []
+    user32 = FakeUser32()
+    install_input_stubs(monkeypatch, user32, calls)
+    narrow_target = CapturedTarget(2, 2, 42, "Target browser", (0, 0, 3, 3))
+    monkeypatch.setattr(
+        WindowsDesktopInput,
+        "_window_bounds",
+        staticmethod(lambda _handle: (500, 200, 501, 201)),
+    )
+
+    WindowsDesktopInput().send_text(narrow_target, "Hello")
+
+    assert ("click", 500, 200) in calls
 
 
 def test_minimized_target_is_restored_before_activation(monkeypatch) -> None:

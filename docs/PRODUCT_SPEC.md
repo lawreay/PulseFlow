@@ -42,7 +42,8 @@ PulseFlow is a Windows desktop application that sends reusable messages from a l
 
 ### FR-04 Scheduling
 - Support a fixed interval or a uniformly randomized interval range.
-- Enforce minimum and maximum delays between 10 and 120 seconds.
+- Enforce minimum and maximum delays between 1 and 120 seconds.
+- Minimise the main window during an active session and show an always-on-top status popup with progress, the most recently sent message, target-window position, transparency, a live speed control, and an emergency stop. The popup can collapse to a small stop-enabled bubble.
 - Choose a fresh randomized delay after each successful send.
 - Never run concurrent send timers or concurrent target automation.
 

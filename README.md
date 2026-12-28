@@ -13,7 +13,7 @@ PulseFlow is a Windows 10/11 desktop tool for sending reusable messages from a l
 8. Stop the session at any time.
 
 ## Built-in safeguards
-- Minimum interval: 10 seconds.
+- Minimum interval: 1 second.
 - Maximum interval: 120 seconds.
 - Random range chooses a fresh delay after each successful send.
 - Maximum session size: 30 messages.

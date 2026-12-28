@@ -31,12 +31,13 @@ from pulseflow.services.interval_scheduler import (
 from pulseflow.services.live_session import LiveSessionController
 from pulseflow.ui.library_page import LibraryPage
 from pulseflow.ui.sequence_page import SequencePage
+from pulseflow.ui.session_overlay import SessionOverlay
 
 
 class MainWindow(QMainWindow):
     """A three-workspace app for live sessions, message libraries, and sequences."""
 
-    MINIMUM_INTERVAL_SECONDS = 10
+    MINIMUM_INTERVAL_SECONDS = 1
     MAXIMUM_SESSION_MESSAGES = 30
 
     def __init__(self, services: ApplicationServices) -> None:
@@ -47,6 +48,9 @@ class MainWindow(QMainWindow):
         self._target_rotation_index = 0
         self.session: LiveSessionController | None = None
         self.interval_scheduler: IntervalScheduler | None = None
+        self.session_overlay = SessionOverlay()
+        self.session_overlay.emergency_stop_requested.connect(self.stop_session)
+        self.session_overlay.delay_changed.connect(self._set_live_delay)
         self.setWindowTitle("PulseFlow")
         self.setMinimumSize(900, 640)
         self.resize(1120, 760)
@@ -506,7 +510,21 @@ class MainWindow(QMainWindow):
         if not self.targets:
             raise RuntimeError("No target inputs are configured")
         target = self.targets[self._target_rotation_index]
-        self.desktop_input.send_text(target, text)
+        self.session_overlay.set_target(
+            self._target_rotation_index + 1, len(self.targets), target.window_title
+        )
+        # The overlay is intentionally topmost, so hide it during the actual
+        # click to ensure it cannot cover a captured input beneath it.
+        overlay_visible = self.session_overlay.isVisible()
+        if overlay_visible:
+            self.session_overlay.hide()
+            QApplication.processEvents()
+        try:
+            self.desktop_input.send_text(target, text)
+        finally:
+            if overlay_visible and self.session is not None and self.session.active:
+                self.session_overlay.show()
+                self.session_overlay.raise_()
         self._target_rotation_index = (self._target_rotation_index + 1) % len(self.targets)
 
     def start_session(self) -> None:
@@ -544,29 +562,63 @@ class MainWindow(QMainWindow):
                 if category_id is None:
                     raise ValueError("Create or select a category containing messages first.")
                 self.session.start(int(category_id))
-            self._send_next_message()
         except Exception as exc:
             self._show_error(str(exc))
             self.stop_session()
             return
 
         if self.session is not None and self.session.active:
-            self.session_status.setText("Session active")
-            self.start_button.setEnabled(False)
-            self.stop_button.setEnabled(True)
-            self.capture_target_button.setEnabled(False)
-            self.target_list.setEnabled(False)
-            self.remove_target_button.setEnabled(False)
-            self.source_mode_combo.setEnabled(False)
-            self.category_combo.setEnabled(False)
-            self.sequence_combo.setEnabled(False)
-            self.interval_mode_combo.setEnabled(False)
-            self.delay_spin.setEnabled(False)
-            self.minimum_delay_spin.setEnabled(False)
-            self.maximum_delay_spin.setEnabled(False)
-            self.limit_spin.setEnabled(False)
-            self.library_page.set_locked(True)
-            self.sequence_page.set_locked(True)
+            self._set_session_running_ui()
+            self._show_session_overlay()
+            self._send_next_message()
+
+    def _set_session_running_ui(self) -> None:
+        self.session_status.setText("Session active")
+        self.start_button.setEnabled(False)
+        self.stop_button.setEnabled(True)
+        self.capture_target_button.setEnabled(False)
+        self.target_list.setEnabled(False)
+        self.remove_target_button.setEnabled(False)
+        self.source_mode_combo.setEnabled(False)
+        self.category_combo.setEnabled(False)
+        self.sequence_combo.setEnabled(False)
+        self.interval_mode_combo.setEnabled(False)
+        self.delay_spin.setEnabled(False)
+        self.minimum_delay_spin.setEnabled(False)
+        self.maximum_delay_spin.setEnabled(False)
+        self.limit_spin.setEnabled(False)
+        self.library_page.set_locked(True)
+        self.sequence_page.set_locked(True)
+
+    def _show_session_overlay(self) -> None:
+        if self.session is None:
+            return
+        self.session_overlay.set_expanded(True)
+        self.session_overlay.set_progress(self.session.sent_count, self.limit_spin.value())
+        self.session_overlay.set_message(None)
+        self.session_overlay.set_delay(self._build_interval_schedule().minimum_seconds)
+        self.showMinimized()
+        self.session_overlay.show()
+        self.session_overlay.raise_()
+
+    def _set_live_delay(self, seconds: int) -> None:
+        """Use an overlay speed change for all remaining sends in this session."""
+        if self.session is None or not self.session.active:
+            return
+        self.interval_mode_combo.setCurrentIndex(
+            self.interval_mode_combo.findData(IntervalMode.FIXED.value)
+        )
+        self.delay_spin.setValue(seconds)
+        self.interval_scheduler = IntervalScheduler(
+            IntervalSchedule(
+                mode=IntervalMode.FIXED,
+                minimum_seconds=seconds,
+                maximum_seconds=seconds,
+            )
+        )
+        self.session_overlay.set_delay(seconds)
+        if self.session_timer.isActive():
+            self.session_timer.start(seconds * 1000)
 
     def _send_next_message(self) -> None:
         if self.session is None or not self.session.active:
@@ -579,6 +631,8 @@ class MainWindow(QMainWindow):
             self.stop_session()
             return
         self.activity_label.setText(f"{self.session.sent_count} messages sent")
+        self.session_overlay.set_progress(self.session.sent_count, self.limit_spin.value())
+        self.session_overlay.set_message(sent)
         if sent is None or not self.session.active:
             sequence_complete = self.session.sequence_complete
             reached_limit = self.session.sent_count >= self.limit_spin.value()
@@ -590,6 +644,7 @@ class MainWindow(QMainWindow):
             return
         if self.interval_scheduler is not None:
             next_delay = self.interval_scheduler.next_delay_seconds()
+            self.session_overlay.set_delay(next_delay)
             self.session_timer.start(next_delay * 1000)
 
     def stop_session(self) -> None:
@@ -610,10 +665,15 @@ class MainWindow(QMainWindow):
         self.maximum_delay_spin.setEnabled(True)
         self.limit_spin.setEnabled(True)
         self.interval_scheduler = None
+        self.session_overlay.hide()
         self.library_page.set_locked(False)
         self.sequence_page.set_locked(False)
         if self.session_status.text() != "Session limit reached":
             self.session_status.setText("Session stopped")
+        if not self.isVisible() or self.isMinimized():
+            self.showNormal()
+            self.raise_()
+            self.activateWindow()
 
     def _show_error(self, message: str) -> None:
         QApplication.beep()
@@ -623,5 +683,6 @@ class MainWindow(QMainWindow):
         self.capture_timer.stop()
         self.capture_timeout_timer.stop()
         self.desktop_input.cancel_capture()
+        self.session_overlay.hide()
         self.stop_session()
         super().closeEvent(event)

@@ -5,7 +5,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
-from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule
+from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule, IntervalScheduler
 from pulseflow.ui.main_window import MainWindow
 
 
@@ -20,7 +20,7 @@ def test_desktop_shell_contains_live_library_and_sequence_workspaces(tmp_path, q
     assert window.category_combo.count() == 5
     assert window.targets == []
     assert window.stop_button.isEnabled() is False
-    assert window.delay_spin.minimum() == 10
+    assert window.delay_spin.minimum() == 1
     assert window.limit_spin.maximum() == 30
 
     window.close()
@@ -62,7 +62,28 @@ def test_live_session_controls_have_accessible_names_and_focus_styling(tmp_path,
     assert window.delay_spin.accessibleName() == "Fixed delay between messages in seconds"
     assert window.interval_mode_combo.accessibleName() == "Message interval mode"
     assert window.limit_spin.accessibleName() == "Maximum messages per session"
+    assert window.session_overlay.stop_button.accessibleName() == "Emergency stop live session"
+    assert window.session_overlay.delay_spin.minimum() == 1
     assert "*:focus" in window.styleSheet()
+
+    window.close()
+
+
+def test_session_overlay_reports_progress_and_can_collapse(tmp_path, qapp) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    overlay = window.session_overlay
+
+    overlay.set_progress(3, 10)
+    overlay.set_target(2, 4, "Target browser")
+    overlay.set_message("Hello there")
+    overlay.opacity_slider.setValue(60)
+    overlay.set_expanded(False)
+
+    assert overlay.progress_label.text() == "3 / 10 messages sent"
+    assert overlay.target_label.text() == "Target window 2 of 4: Target browser"
+    assert overlay.message_label.text() == "Sent: Hello there"
+    assert overlay.windowOpacity() == pytest.approx(0.6)
+    assert overlay._stack.currentWidget() is overlay._bubble
 
     window.close()
 
@@ -138,6 +159,25 @@ def test_live_session_rotates_targets_in_capture_order(tmp_path, qapp) -> None:
     window._send_to_next_target("three")
 
     assert sent == [(first, "one"), (second, "two"), (first, "three")]
+    window.close()
+
+
+def test_live_speed_adjuster_restarts_active_timer_with_fixed_delay(tmp_path, qapp) -> None:
+    window = MainWindow(build_application_services(tmp_path))
+    window.session = type("ActiveSession", (), {"active": True})()
+    window.interval_scheduler = IntervalScheduler(
+        IntervalSchedule(mode=IntervalMode.RANDOM, minimum_seconds=5, maximum_seconds=9)
+    )
+    window.session_timer.start(9_000)
+
+    window._set_live_delay(1)
+
+    assert window.interval_mode_combo.currentData() == IntervalMode.FIXED.value
+    assert window.delay_spin.value() == 1
+    assert window.interval_scheduler is not None
+    assert window.interval_scheduler.next_delay_seconds() == 1
+    assert window.session_timer.remainingTime() <= 1_000
+    window.session = None
     window.close()
 
 

@@ -40,6 +40,8 @@ class CapturedTarget:
 class WindowsDesktopInput:
     """Capture one deliberate mouse click and send text to that same window."""
 
+    INPUT_SETTLE_SECONDS = 0.05
+
     def __init__(self) -> None:
         self._captured: queue.Queue[CapturedTarget] = queue.Queue(maxsize=1)
         self._listener: Any = None
@@ -222,6 +224,11 @@ class WindowsDesktopInput:
         import pyautogui
         import pyperclip
 
+        # PyAutoGUI pauses for 100 ms after every automation call by default.
+        # PulseFlow has a known, verified sequence, so use one explicit 50 ms
+        # settle after the click instead of three implicit pauses per send.
+        pyautogui.PAUSE = 0
+
         # Restore before reading geometry: minimized-window bounds are not useful
         # for mapping the previously captured input point.
         if user32.IsIconic(handle):
@@ -263,10 +270,13 @@ class WindowsDesktopInput:
 
         relative_x = (target.x - old_left) / old_width
         relative_y = (target.y - old_top) / old_height
-        if not (0.0 <= relative_x <= 1.0 and 0.0 <= relative_y <= 1.0):
+        # Windows client rectangles are half-open: right and bottom identify
+        # the first pixel outside the client area. Keep the saved point in
+        # that same range and clamp rounded mapped coordinates to it.
+        if not (0.0 <= relative_x < 1.0 and 0.0 <= relative_y < 1.0):
             raise RuntimeError("The captured input point is outside its target window")
-        current_x = round(new_left + relative_x * new_width)
-        current_y = round(new_top + relative_y * new_height)
+        current_x = min(new_right - 1, max(new_left, round(new_left + relative_x * new_width)))
+        current_y = min(new_bottom - 1, max(new_top, round(new_top + relative_y * new_height)))
 
         # PyAutoGUI is not reliable for points on secondary monitors on Windows.
         # Fail closed rather than risk pasting into a different focused control.
@@ -279,6 +289,7 @@ class WindowsDesktopInput:
             )
 
         pyautogui.click(current_x, current_y)
+        pyautogui.sleep(self.INPUT_SETTLE_SECONDS)
         active_handle = int(user32.GetForegroundWindow() or 0)
         if active_handle != handle or self._window_title(active_handle) != target.window_title:
             raise RuntimeError(
