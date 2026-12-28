@@ -4,7 +4,6 @@ from pathlib import Path
 
 from pulseflow import __version__
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
