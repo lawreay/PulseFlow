@@ -9,8 +9,8 @@ from PySide6.QtWidgets import QApplication, QLabel, QMessageBox
 
 from pulseflow.adapters.desktop_input import CapturedTarget
 from pulseflow.app.container import build_application_services
-from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule, IntervalScheduler
 from pulseflow.main import set_windows_taskbar_identity
+from pulseflow.services.interval_scheduler import IntervalMode, IntervalSchedule, IntervalScheduler
 from pulseflow.ui.main_window import MainWindow
 
 
