@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from pulseflow import __version__
 from pulseflow.adapters.desktop_input import CapturedTarget, WindowsDesktopInput
 from pulseflow.app.container import ApplicationServices
 from pulseflow.services.interval_scheduler import (
@@ -34,7 +35,6 @@ from pulseflow.services.interval_scheduler import (
     IntervalSchedule,
     IntervalScheduler,
 )
-from pulseflow import __version__
 from pulseflow.services.live_session import LiveSessionController
 from pulseflow.ui.library_page import LibraryPage
 from pulseflow.ui.sequence_page import SequencePage
@@ -884,7 +884,8 @@ class MainWindow(QMainWindow):
             "<p>A local-first Windows desktop tool for deliberate, reusable message workflows.</p>"
             "<p>Build message libraries, create reusable sequences, and send to desktop input "
             "fields that you explicitly select.</p>"
-            "<p>Messages, settings, and captured target details are stored locally on your device.</p>",
+            "<p>Messages, settings, and captured target details are stored locally "
+            "on your device.</p>",
         )
 
     def _show_privacy_policy(self) -> None:
@@ -898,8 +899,10 @@ class MainWindow(QMainWindow):
             "and diagnostic logs are stored on your device. PulseFlow has no account system, "
             "cloud synchronisation, or background telemetry.</p>"
             "<p>When you start a session, the messages you choose are entered into the desktop "
-            "destination you selected. That is the purpose of the app, not background collection.</p>"
-            "<p>Use the app only with accounts and destinations you own or are authorised to operate.</p>",
+            "destination you selected. That is the purpose of the app, not "
+            "background collection.</p>"
+            "<p>Use the app only with accounts and destinations you own or are "
+            "authorised to operate.</p>",
         )
 
     def _show_developer(self) -> None:
